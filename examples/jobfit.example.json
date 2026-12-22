@@ -1,0 +1,31 @@
+{
+  "profile": {
+    "full_name": "Your Name",
+    "email": "you@example.com",
+    "phone": "",
+    "city": "Padova, Italy",
+    "website": "https://example.com",
+    "linkedin": "https://linkedin.com/in/you",
+    "github": "https://github.com/you",
+    "work_authorization": "Yes",
+    "needs_sponsorship": "No",
+    "start_date": "15 February 2027",
+    "salary": "",
+    "languages": "Italian, English",
+    "years": {"total": 3, "python": 3, "django": 2, "docker": 2},
+    "cv_file": "CV_EN.pdf"
+  },
+  "cv_markdown": "cv.md",
+  "cv_en": "CV_EN.pdf",
+  "cv_it": "CV_IT.pdf",
+  "boards": {
+    "greenhouse": ["gitlab", "dataiku"],
+    "lever": ["mistral"],
+    "ashby": ["alan", "mollie"]
+  },
+  "title": "engineer|developer|scientist",
+  "location": "remote|europe|emea|ital|milan",
+  "log": "applications.jsonl",
+  "browser_profile": "browser-profile",
+  "chrome": null
+}

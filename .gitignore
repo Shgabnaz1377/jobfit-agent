@@ -6,3 +6,7 @@ evals/results/*.json
 !evals/results/.gitkeep
 traces/
 _site/
+applications.jsonl
+queue.json
+browser-profile/
+jobfit.json

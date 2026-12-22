@@ -77,6 +77,32 @@ is optimistic. The 6 held-out ads were written afterwards and not tuned on; they
 are the honest number. Fit labels ("good" / "poor") describe the CV in
 `data/cv/` as it is today.
 
+## From search to a filled application
+
+The same rules, driving a real browser:
+
+```bash
+pip install -e ".[browser]"          # uses your installed Google Chrome
+cp examples/jobfit.example.json jobfit.json   # your facts, CV files, boards to search
+jobfit find                          # Greenhouse / Lever / Ashby boards -> ranked queue.json
+jobfit apply https://jobs.ashbyhq.com/acme/123/application   # fill one form, stop before submit
+jobfit run --limit 5                 # fill every high/medium fit not done yet (dry run)
+jobfit run --limit 5 --submit        # submit the ones where every required field is answered
+```
+
+| Situation | What it does |
+| --- | --- |
+| Field it can answer | Fills it from a profile fact, a CV line or the grounded letter, and logs the source |
+| CV upload | Italian ad -> Italian CV, otherwise English |
+| "Years of X" not in the profile | Leaves it, reports "needs you". Never guesses a number |
+| Form **requires** nationality, birth date, gender... | Skips the whole job, logs why |
+| CAPTCHA, login, e-mailed code | Stops, reports "needs you" with the link |
+| Anything required still open | Does not submit, even with `--submit` |
+
+Every attempt is one line in `applications.jsonl` (status, and per field: action,
+value, source), so any answer can be traced. Tested in CI on local forms with Chrome:
+listing -> form, dry run, real submit, required-nationality skip, CAPTCHA.
+
 ## Real job ads: where it is wrong
 
 47 real postings from 22 December 2026 (Ashby and Greenhouse boards: ElevenLabs,

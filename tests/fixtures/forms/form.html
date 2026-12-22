@@ -1,0 +1,16 @@
+<html><body>
+<form action="thanks.html" method="get">
+  <div class="field"><label for="fn">First Name *</label><input id="fn" name="fn" required></div>
+  <div class="field"><label for="ln">Last Name *</label><input id="ln" name="ln" required></div>
+  <div class="field"><label for="em">Email *</label><input id="em" type="email" name="em" required></div>
+  <div class="field"><label for="ph">Phone</label><input id="ph" type="tel" name="ph"></div>
+  <div class="field"><label for="cv">Resume/CV *</label><input id="cv" type="file" name="cv" required></div>
+  <div class="field"><label for="k8s">How many years of experience do you have with Kubernetes? *</label>
+    <select id="k8s" name="k8s" required><option value="">Select...</option><option>0</option><option>1-2</option><option>3+</option></select></div>
+  <fieldset><legend>Are you legally authorized to work in the EU? *</legend>
+    <label><input type="radio" name="auth" value="y" id="a1" required> Yes</label>
+    <label><input type="radio" name="auth" value="n" id="a2"> No</label></fieldset>
+  <div class="field"><label for="cl">Cover letter</label><textarea id="cl" name="cl"></textarea></div>
+  <div class="field"><label><input type="checkbox" name="gdpr" required> I agree to the privacy policy *</label></div>
+  <button type="submit">Submit application</button>
+</form></body></html>

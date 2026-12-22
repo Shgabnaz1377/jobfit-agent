@@ -1,4 +1,8 @@
-"""jobfit analyze AD.txt | jobfit agent "question" """
+"""jobfit analyze AD.txt | agent "question" | find | apply URL | run
+
+find / apply / run read a JSON config (see examples/jobfit.example.json):
+profile facts, CV files, the boards to search, title and location filters.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +19,23 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--offline", action="store_true", help="never call an LLM")
     g = sub.add_parser("agent", help="ask the tool-using agent (needs ANTHROPIC_API_KEY)")
     g.add_argument("question")
+    for name, text in (("find", "search company boards and rank the jobs"),
+                       ("apply", "fill one application in Chrome (dry run unless --submit)"),
+                       ("run", "find, then fill every good fit not applied to yet")):
+        c = sub.add_parser(name, help=text)
+        c.add_argument("--config", default="jobfit.json")
+        if name == "apply":
+            c.add_argument("url")
+            c.add_argument("--ad", help="job ad text file; default: read it from the page")
+        if name in ("apply", "run"):
+            c.add_argument("--submit", action="store_true", help="press submit when every required field is answered")
+            c.add_argument("--show", action="store_true", help="show the browser window")
+        if name == "run":
+            c.add_argument("--limit", type=int, default=10)
+            c.add_argument("--include-unclear", action="store_true")
     args = parser.parse_args(argv)
+    if args.cmd in ("find", "apply", "run"):
+        return _flow(args)
 
     if args.cmd == "analyze":
         from .pipeline import JobFit
@@ -35,6 +55,59 @@ def main(argv: list[str] | None = None) -> int:
 
         result = run_agent(args.question)
         print(result["answer"], f"\n[tools: {', '.join(result['tool_calls']) or 'none'}]")
+    return 0
+
+
+def _flow(args) -> int:
+    import json
+
+    from .apply import Profile
+    from .find import find, to_dicts
+    from .pipeline import JobFit
+
+    cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    base = Path(args.config).resolve().parent
+    cv_md = (base / cfg["cv_markdown"]).read_text(encoding="utf-8") if cfg.get("cv_markdown") else None
+    jf = JobFit(use_llm=False, cv_markdown=cv_md)
+    log = base / cfg.get("log", "applications.jsonl")
+
+    if args.cmd == "find" or args.cmd == "run":
+        jobs = find(cfg.get("boards", {}), jf, cfg.get("title", ""), cfg.get("location", ""))
+        (base / "queue.json").write_text(json.dumps(to_dicts(jobs), ensure_ascii=False, indent=1))
+        for j in jobs:
+            print(f"{j.verdict:8} {j.score:5.1f}  {j.company:<14} {j.title[:60]}  {j.url}")
+        print(f"{len(jobs)} jobs worth a look, saved to queue.json")
+        if args.cmd == "find":
+            return 0
+
+    from .browser import BrowserApplier
+
+    runner = BrowserApplier(jf, Profile.model_validate(cfg["profile"]), base / cfg["cv_en"],
+                            base / cfg["cv_it"] if cfg.get("cv_it") else None, log_path=log,
+                            headless=not args.show, executable_path=cfg.get("chrome"),
+                            user_data_dir=base / cfg["browser_profile"] if cfg.get("browser_profile") else None)
+    done = set()
+    if log.exists():
+        done = {json.loads(line)["url"] for line in log.read_text().splitlines()
+                if line.strip() and json.loads(line)["status"] in ("applied", "skipped")}
+    with runner:
+        if args.cmd == "apply":
+            ad = Path(args.ad).read_text(encoding="utf-8") if args.ad else ""
+            if not ad:
+                page = runner.ctx.new_page()
+                page.goto(args.url, wait_until="domcontentloaded")
+                ad = page.inner_text("body")
+                page.close()
+            results = [runner.apply(args.url, ad, submit=args.submit)]
+        else:
+            ok = ("high", "medium", "unclear") if args.include_unclear else ("high", "medium")
+            todo = [j for j in jobs if j.url not in done and j.verdict in ok][: args.limit]
+            results = [runner.apply(j.url, f"{j.title}\n{j.text}", company=j.company, submit=args.submit) for j in todo]
+    for r in results:
+        print(f"{r.status:9} {r.company:<14} {r.title[:50]:<50} {r.reason}")
+        for n in r.needs_you:
+            print(f"          needs you: {n}")
+    print(f"log: {log}")
     return 0
 
 
