@@ -61,7 +61,7 @@ How the numbers moved while building it (same golden set):
 | --- | --- | --- | --- |
 | First version | 0.67 | 0.63 | 0.08 |
 | Section headings indexed with chunks, light stemming, alias expansion | 0.84 | | |
-| Years-of-experience penalty | | 0.89 | |
+| Years-of-experience penalty, and one ad relabelled "poor fit" because the CV shows no agent work yet | | 0.89 | |
 | Grounding check reads sentences, allows honest "I have not…" | | | 1.00 |
 
 The 12 main ads were written for this eval, modelled on real AI-engineer postings
