@@ -23,7 +23,8 @@ NICE_MARKERS = re.compile(
     r"nice[ -]to[ -]have|bonus|a plus|is a plus|preferred|nice-to-haves|good to have|plus:|"
     r"preferenzial|gradit|apprezzat|costituisce titolo|è un plus|un plus|opzional|facoltativ|"
     r"souhaité|un atout|von vorteil|wünschenswert|not required|helpful|even better|beneficial|"
-    r"not mandatory|ideally|desirable",
+    r"not mandatory|ideally|desirable|(do not|don't|no) (expect|need) (any )?prior knowledge|"
+    r"get up to speed|we will (teach|train) you",
     re.IGNORECASE,
 )
 REQ_HEADING = re.compile(
@@ -37,7 +38,11 @@ REQ_HEADING = re.compile(
 SOFT = re.compile(
     r"communicat|collaborat|team ?player|teamwork|english|italian|french|german|curios|willing|eager|"
     r"ownership|proactive|problem[- ]solv|autonom|independent|ambigu|passion|humble|kind\b|async|"
-    r"time ?zones|mindset|attention to detail|care (about|that)|enjoy|motivat|listening",
+    r"time ?zones|mindset|attention to detail|care (about|that)|enjoy|motivat|listening|"
+    # generic engineering or education lines: read, but not a skill to prove
+    r"degree|bachelor|master'?s|ph\.?d|clean,? (maintainable|readable)|business (requirements|needs)|"
+    r"debug|ai[- ]?(assisted|tool)|building with ai|public github|work we can look at|portfolio|"
+    r"messy|manual process",
     re.IGNORECASE,
 )
 REQ_WORDS = re.compile(
@@ -57,6 +62,23 @@ YEARS = re.compile(
     r"\(?(\d{1,2})(?:\s*(?:-|–|to|a)\s*\d{1,2})?\s*\+?\)?\s*(?:years|yrs|anni|ans|jahre)", re.IGNORECASE)
 
 
+NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+                "nine": 9, "ten": 10}
+_WORD_YEARS = re.compile(r"\b(" + "|".join(NUMBER_WORDS) + r")\b(?=\s*\+?\s*(?:\(\d+\+?\)\s*)?(?:years|yrs))",
+                         re.IGNORECASE)
+# "one or more languages: Java, Python, Go", "in Go, Java or C++": any one of them is enough.
+ANY_OF = re.compile(r"one or more|one of|at least one|any (of|modern)|such as|e\.g\.|like\b|\bor\b|and/or|etc",
+                    re.IGNORECASE)
+HUMAN_LANGUAGES = ("german", "french", "spanish", "dutch", "italian", "english", "portuguese", "polish",
+                   "swedish", "danish", "norwegian", "finnish", "japanese", "mandarin", "arabic", "turkish")
+LANG_REQUIRED = re.compile(r"fluen|native|proficien|business|level|written and spoken|spoken and written|"
+                           r"\bmust\b|required|\b[bc][12]\b|language skills|skills in", re.IGNORECASE)
+
+
+def _numbers_as_digits(text: str) -> str:
+    return _WORD_YEARS.sub(lambda m: str(NUMBER_WORDS[m.group(1).lower()]), text)
+
+
 class Extractor(Protocol):
     def extract(self, ad: str) -> JobRequirements: ...
 
@@ -74,7 +96,10 @@ class RuleExtractor:
     must-have."""
 
     def extract(self, ad: str) -> JobRequirements:
+        ad = _numbers_as_digits(ad)
         found: dict[str, Requirement] = {}
+        languages: list[str] = []
+        group = 0
         in_nice_block = False
         title = _title(ad)
         seen_title = False
@@ -103,6 +128,15 @@ class RuleExtractor:
             optional_inside = {sk for part in re.findall(r"\(([^)]*)\)", stripped)
                                if NICE_MARKERS.search(part) for sk in find_skills(part, include_weak=False)}
             skills_here = find_skills(stripped, include_weak=False)
+            if not optional and LANG_REQUIRED.search(stripped):
+                languages += [lang for lang in HUMAN_LANGUAGES
+                              if re.search(rf"\b{lang}\b", stripped, re.IGNORECASE) and lang not in languages]
+            line_years = [int(y) for y in YEARS.findall(stripped) if int(y) <= 15]
+            per_skill_years = max(line_years) if line_years and 0 < len(skills_here) <= 3 else None
+            any_of = None
+            if len(skills_here) >= 2 and ANY_OF.search(stripped):
+                group += 1
+                any_of = group
             is_req_line = (in_req_block if has_req_heading else bool(REQ_WORDS.search(stripped)))
             if is_req_line and len(stripped.split()) >= 3:
                 if skills_here or YEARS.search(stripped):
@@ -119,11 +153,20 @@ class RuleExtractor:
                 if skill in found:
                     # Seen as a must-have anywhere -> stays a must-have.
                     if not opt:
-                        found[skill].must_have = True
-                        found[skill].production |= bool(PRODUCTION.search(stripped))
+                        req = found[skill]
+                        req.must_have = True
+                        req.production |= bool(PRODUCTION.search(stripped))
+                        if per_skill_years and (req.years or 0) < per_skill_years:
+                            req.years = per_skill_years
+                        if any_of is None:
+                            req.alone = True  # asked for on its own somewhere -> required
+                        elif req.any_of is None:
+                            req.any_of = any_of
                     continue
                 found[skill] = Requirement(skill=skill, must_have=not opt, quote=stripped[:200],
-                                           production=bool(PRODUCTION.search(stripped)))
+                                           production=bool(PRODUCTION.search(stripped)),
+                                           years=None if opt else per_skill_years, any_of=any_of,
+                                           alone=any_of is None)
         # The headline number is the largest one ("5+ years, including 3 at senior level" -> 5);
         # a range counts by its lower bound ("3-5 years" -> 3).
         years = [int(y) for y in YEARS.findall(ad) if int(y) <= 15]
@@ -135,6 +178,7 @@ class RuleExtractor:
             requirements=list(found.values()),
             unread=unread,
             lines_read=lines_read,
+            languages=languages,
         )
 
 

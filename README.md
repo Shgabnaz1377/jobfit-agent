@@ -105,8 +105,9 @@ listing -> form, dry run, real submit, required-nationality skip, CAPTCHA.
 
 ## Real job ads: where it is wrong
 
-47 real postings from 22 December 2026 (Ashby and Greenhouse boards: ElevenLabs,
-Supabase, LangChain, Cohere, Mollie, GitLab, Adyen, Figma, Neo4j and others), each
+66 real postings from 22 December 2026 (Ashby and Greenhouse boards: ElevenLabs,
+Supabase, LangChain, Cohere, Mollie, GitLab, Adyen, Figma, Neo4j, Elastic, Stripe,
+Celonis, MongoDB, Canonical, SumUp, Monzo and others), each
 labelled high / medium / low fit for the CV by a person **before** the tool ran on
 it. Requirement lines are in `evals/golden/jobs_real.jsonl`.
 
@@ -119,9 +120,15 @@ seen**, once. Each row below is that first, untuned run.
 | Fresh batch 1, after senior / production rules | 13 | 8 (62%) | 2 | 1 |
 | Fresh batch 2, after the core-skill rule | 10 | 5 (50%) | 3 | 0 |
 | Fresh batch 3, after soft-skill and vocabulary fixes | 10 | 7 (70%) | 2 | 0 |
+| Fresh batch 4, after framework-swap and few-skills rules | 12 | 4 (33%) | 2 | 0 |
+| Fresh batch 5, after language, any-of and years-per-tool rules | 7 | 2 (29%) | 2 | 0 |
 
-All 47 with today's code (it has seen all of them, so this is optimistic):
-60% same verdict, 21% unclear, 2% badly wrong.
+All 66 with today's code (it has seen all of them, so this is optimistic):
+79% same verdict, 6% unclear, 2% badly wrong.
+
+The first runs did **not** keep improving: batches 4 and 5 came from bigger companies
+(Elastic, Stripe, Canonical) whose ads have patterns earlier batches never showed.
+Each batch still found new ways to be wrong; that is the honest state.
 
 What changed between batches, and why:
 
@@ -136,11 +143,23 @@ What changed between batches, and why:
   had no proof from a job. The title's skill is now the core: missing makes the
   verdict `low`, project-only caps it at `medium`.
 - **Plain-language ads read as "unclear"** (batch 2): lines about communication or
-  teamwork were counted as unread requirements. They no longer count.
+  teamwork were counted as unread requirements. They no longer count; degree, clean-code
+  and "debug" lines neither.
+- **React asked, Vue shown, rated high** (batch 3): a framework found only through a
+  sibling now blocks `high`. So does a must-have asked "in production" that the CV shows
+  only in projects, and `high` needs at least 3 proven must-haves.
+- **"Native German" ignored** (batch 4): required human languages are now read and
+  checked against the CV's language list.
+- **"2+ years with Node.js" rated medium** (batch 4): years asked for one named tool
+  the CV does not show make it `low`; "at least four years" (in words) is read.
+- **"Java, Python, Ruby, Go etc." blocked as Java** (batch 4-5): a list of alternatives
+  is one requirement, met if any one is; "we do not expect prior knowledge" lists are
+  optional; plain C is a language.
 
-What is left, honestly: about 1 in 5 ads gets "unclear", usually ads written in
-plain sentences rather than skill lists; and it judges React-for-Vue or similar
-near-misses one step too kindly. Many fresh ads were senior roles, which are easy
+What is left, honestly: on ads it has never seen, it agrees with the person about
+1 time in 2 (29% to 70% per batch). Ads that are about the person rather than
+skills (developer relations, "lead cross-team initiatives") still get "unclear" or
+are judged one step too kindly. Many fresh ads were senior roles, which are easy
 to call "low", so the per-batch numbers flatter it a little. Use it as a fast first
 filter with reasons, not as the decision.
 
@@ -148,14 +167,14 @@ filter with reasons, not as the decision.
 
 - **Synonyms outside the vocabulary.** "teaching and mentoring" does not find "Taught Python"; "models call our internal tools" is not recognised as agents. A hosted embedding model behind the `Embedder` protocol should fix the first; the retrieval eval will show if it does.
 - **LLM mode has no published eval numbers yet.** It is covered by unit tests with fake clients; `python -m evals.run --llm` runs it with an `ANTHROPIC_API_KEY`.
-- **Fit labels are one person's judgement** on 18 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
+- **Fit labels are one person's judgement** on 66 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
 
 ## Run it
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                       # 12 tests
+pytest -q                       # 32 tests, 4 drive Chrome
 python -m evals.run             # evals + gates
 jobfit analyze examples/ai_engineer.txt --offline
 uvicorn jobfit.api:app          # http://localhost:8000

@@ -9,7 +9,10 @@ If the ad asks for more years than the CV has, the score is multiplied by 0.7.
 
 from __future__ import annotations
 
+import re
+
 from .cv import section_rank
+from .extract import HUMAN_LANGUAGES
 from .retrieve import HybridRetriever
 from .schemas import FitReport, JobRequirements, RequirementMatch
 from .skills import RELATED, find_skills
@@ -17,9 +20,13 @@ from .skills import RELATED, find_skills
 YEARS_PENALTY = 0.7
 # A must-have in one of these that the CV lacks is a hard blocker: nobody is hired
 # to write Java every day on the strength of Python.
-MAIN_LANGUAGES = {"java", "kotlin", "c#/.net", "go", "rust", "c++", "scala", "php", "ruby",
+MAIN_LANGUAGES = {"c", "java", "kotlin", "c#/.net", "go", "rust", "c++", "scala", "php", "ruby",
                   "node.js", "typescript"}
 MIN_COVERAGE = 0.5
+# Swapping one of these for a sibling is real ramp-up time, so a related-only match blocks "high".
+FRAMEWORKS = {"react", "vue", "angular", "django", "fastapi", "flask", "node.js", "pytorch", "spark"}
+# Years in one named tool can't be claimed from a sibling; years in a broad field (ML) partly can.
+SPECIFIC = FRAMEWORKS | MAIN_LANGUAGES
 
 
 SENIOR_YEARS = 5
@@ -27,9 +34,13 @@ SENIOR_YEARS = 5
 
 def verdict(score: float, matches: list[RequirementMatch], coverage: float,
             years_note: str = "", reqs: JobRequirements | None = None,
-            cv_years: int | None = None) -> tuple[str, str]:
+            cv_years: int | None = None, cv_languages: set[str] | None = None) -> tuple[str, str]:
     """Turn the numbers into a decision, and say why. 'unclear' is a real answer."""
-    must = [m for m in matches if m.requirement.must_have]
+    must = _resolve_any_of([m for m in matches if m.requirement.must_have])
+    if reqs is not None and reqs.languages and cv_languages is not None:
+        lacking = [lang for lang in reqs.languages if lang not in cv_languages]
+        if lacking:
+            return "low", f"Requires {', '.join(lang.title() for lang in lacking)}, which the CV does not list"
     if reqs is not None and cv_years is not None:
         if reqs.senior and cv_years < SENIOR_YEARS:
             return "low", f"Senior role; the CV shows {cv_years} years"
@@ -39,19 +50,41 @@ def verdict(score: float, matches: list[RequirementMatch], coverage: float,
                 if m.status == "missing" and m.requirement.skill in MAIN_LANGUAGES]
     if blockers:
         return "low", f"Main language you don't use: {', '.join(blockers)}"
+    years_gaps = [f"{m.requirement.years}+ years of {m.requirement.skill}" for m in must
+                  if m.requirement.years and m.requirement.years >= 2 and (
+                      m.status == "missing" or (m.status == "partial" and m.requirement.skill in SPECIFIC))]
+    if years_gaps:
+        return "low", f"Asks for {', '.join(years_gaps)}; the CV shows none"
     if reqs is not None and reqs.core:
         core = [m for m in matches if m.requirement.skill in reqs.core]
         if any(m.status == "missing" for m in core):
             return "low", "The skill in the job title is not in the CV"
         weak_core = [m.requirement.skill for m in core if m.status != "met"]
+        if lang := [sk for sk in weak_core if sk in MAIN_LANGUAGES]:
+            return "low", f"The job is in {', '.join(lang)}, which the CV shows no work in"
     else:
         weak_core = []
+    if len(matches) < 3 and coverage >= MIN_COVERAGE and not any(m.status == "met" for m in matches):
+        return "low", "None of the few skills it names has proof in the CV"
+    must_gaps = [m for m in must if m.status != "met"]
+    if weak_core and len(must_gaps) >= 3:
+        return "low", (f"The core skill ({', '.join(weak_core)}) has no proof from a job, "
+                       f"and {len(must_gaps)} must-haves are open")
     if len(matches) < 3 or coverage < MIN_COVERAGE:
         return "unclear", (f"I understood only {round(coverage * 100)}% of the requirement lines"
                            if coverage < MIN_COVERAGE else "The ad names fewer than 3 skills I know")
     gaps = [m for m in must if m.status != "met"]
-    if score >= 70 and len(gaps) <= 2 and not weak_core:
+    swaps = [m.requirement.skill for m in gaps if m.status == "partial" and m.requirement.skill in FRAMEWORKS]
+    unproven = [m.requirement.skill for m in gaps if m.requirement.production]
+    proven = sum(m.status == "met" for m in must)
+    if score >= 70 and len(gaps) <= 2 and proven < 3 and not weak_core and not swaps and not unproven:
+        return "medium", f"Only {proven} must-have(s) to check; too little to call it a strong fit"
+    if score >= 70 and len(gaps) <= 2 and not weak_core and not swaps and not unproven:
         return "high", "Most must-haves have proof in the CV"
+    if swaps and score >= 45:
+        return "medium", f"Asks for {', '.join(swaps)}; the CV shows only a related framework"
+    if unproven and score >= 70 and len(gaps) <= 2 and not weak_core:
+        return "medium", f"Asks for {', '.join(unproven)} in production; the CV shows it only in projects"
     if weak_core and score >= 45:
         return "medium", f"The core skill ({', '.join(weak_core)}) has no proof from a job yet"
     if score >= 45:
@@ -59,6 +92,21 @@ def verdict(score: float, matches: list[RequirementMatch], coverage: float,
             return "medium", years_note
         return "medium", f"{len(gaps)} must-have(s) without full proof"
     return "low", "Most must-haves are missing"
+
+
+def _resolve_any_of(must: list[RequirementMatch]) -> list[RequirementMatch]:
+    """'Java, Python or Go': one alternative stands for the whole list. That is a met one if
+    there is one; else one the ad also asks for on its own; else the closest. The rest are not gaps."""
+    rank = {"met": 0, "partial": 1, "missing": 2}
+    groups: dict[int, list[RequirementMatch]] = {}
+    for m in must:
+        if m.requirement.any_of is not None:
+            groups.setdefault(m.requirement.any_of, []).append(m)
+    drop = set()
+    for members in groups.values():
+        best = min(members, key=lambda m: (rank[m.status] > 0, not m.requirement.alone, rank[m.status]))
+        drop |= {id(m) for m in members if m is not best and not (m.requirement.alone and best.status != "met")}
+    return [m for m in must if id(m) not in drop]
 
 
 def match_requirements(reqs: JobRequirements, retriever: HybridRetriever, k: int = 5) -> list[RequirementMatch]:
@@ -113,6 +161,8 @@ def build_report(reqs: JobRequirements, retriever: HybridRetriever, cv_years: in
         score = round(score * YEARS_PENALTY, 1)
     total_lines = reqs.lines_read + len(reqs.unread)
     coverage = round(reqs.lines_read / total_lines, 2) if total_lines else 1.0
-    v, why = verdict(score, matches, coverage, years_note, reqs, cv_years)
+    cv_text = " ".join(c.text for c in retriever.chunks).lower()
+    cv_languages = {lang for lang in HUMAN_LANGUAGES if re.search(rf"\b{lang}\b", cv_text)}
+    v, why = verdict(score, matches, coverage, years_note, reqs, cv_years, cv_languages)
     return FitReport(title=reqs.title, score=score, matches=matches, gaps=gaps, years_note=years_note,
                      verdict=v, verdict_reason=why, coverage=coverage, unread=reqs.unread[:8])

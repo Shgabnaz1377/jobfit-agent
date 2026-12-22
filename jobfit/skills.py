@@ -19,6 +19,9 @@ SKILLS: dict[str, list[str]] = {
     "c#/.net": ["c#", r"\.net\b", "dotnet"],
     "rust": ["rust"],
     "c++": [r"c\+\+"],
+    # Plain C: only where it clearly means the language ("C programming", "in C", "C, Go").
+    "c": [r"(?-i:C)(?=\s+(?:programming|language|developer|code|codebase)\b)", r"(?<=\bin )(?-i:C)\b(?![+#])",
+          r"(?-i:C)(?=,\s*(?:Golang|Go|Rust|C\+\+|Python|Java))"],
     "scala": ["scala"],
     "php": ["php", "laravel"],
     "ruby": ["ruby", "rails"],
@@ -74,6 +77,10 @@ SKILLS: dict[str, list[str]] = {
     "nlp": ["nlp", "natural language processing"],
     "machine learning": ["machine learning", "ml", "scikit-learn", "sklearn", "apprendimento automatico"],
     "sql": ["sql"],
+    "mysql": ["mysql", "mariadb"],
+    "data modeling": ["data modeling", "data modelling", "data models", "dimensional model", "schema design"],
+    "spreadsheets": ["spreadsheets", "spreadsheet", "excel", "google sheets"],
+    "high availability": ["high availability", "replication", "failover"],
     "etl": ["etl", "elt", "data pipeline", "data pipelines", "data-collection pipelines", "pipelines"],
     "pandas": ["pandas", "polars"],
     "gradient boosting": ["xgboost", "lightgbm", "catboost", "boosted decision trees", "gradient boosting"],
@@ -153,13 +160,15 @@ RELATED: dict[str, list[str]] = {
     "typescript": ["javascript"],
     "sql": ["postgresql"],
     "postgresql": ["sql"],
+    "mysql": ["postgresql", "sql"],
+    "data modeling": ["postgresql", "sql"],
 }
 
 _DISPLAY = {"llm": "LLMs", "rag": "RAG", "mcp": "MCP", "nlp": "NLP", "ci/cd": "CI/CD",
             "postgresql": "PostgreSQL", "fastapi": "FastAPI", "pytorch": "PyTorch",
             "typescript": "TypeScript", "javascript": "JavaScript", "rest api": "REST APIs",
             "sql": "SQL", "vue": "Vue", "evals": "evaluations (evals)", "node.js": "Node.js",
-            "c#/.net": "C#/.NET", "c++": "C++", "mongodb": "MongoDB/NoSQL", "graphql": "GraphQL",
+            "c#/.net": "C#/.NET", "c++": "C++", "c": "C", "mongodb": "MongoDB/NoSQL", "graphql": "GraphQL",
             "gpu": "GPU training", "mlops": "MLOps", "dbt": "dbt", "auth": "auth (OAuth/SSO/RBAC)",
             "on-call": "on-call / SRE", "etl": "ETL / data pipelines",
             "numpy": "NumPy"}

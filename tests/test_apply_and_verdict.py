@@ -84,3 +84,43 @@ def test_core_skill_from_the_title():
     r = JF.analyze("Machine Learning Engineer\nRequirements:\n- 3+ years shipping ML models in production\n"
                    "- Python and SQL\n- Docker\n")
     assert r.verdict in ("medium", "low") and "core" in r.verdict_reason.lower() or r.verdict == "low"
+
+
+def test_framework_swap_blocks_high():
+    from jobfit.pipeline import JobFit
+    ad = ("AI Engineer\nRequirements:\n- Python in production\n- LLMs and RAG\n- React for internal tools\n"
+          "- PostgreSQL\n- Docker\n")
+    r = JobFit(use_llm=False).analyze(ad, with_letter=False)
+    assert r.verdict == "medium" and "react" in r.verdict_reason
+
+
+def test_few_skills_none_proven_is_low_not_unclear():
+    from jobfit.pipeline import JobFit
+    ad = "Forward Deployed Engineer\nRequirements:\n- Deep Rust experience\n- Kafka at scale\n"
+    r = JobFit(use_llm=False).analyze(ad, with_letter=False)
+    assert r.verdict == "low"
+
+
+def _verdict(ad):
+    from jobfit.pipeline import JobFit
+    return JobFit(use_llm=False).analyze(ad, with_letter=False)
+
+
+def test_any_one_language_from_a_list_is_enough():
+    ad = ("Support Engineer\nRequirements:\n- Basic coding in one or more languages: Java, Python, Ruby, Go\n"
+          "- Linux troubleshooting\n- Docker\n- PostgreSQL\n")
+    assert "Main language" not in _verdict(ad).verdict_reason
+
+
+def test_required_human_language_not_in_cv_is_low():
+    ad = ("AI Engineer\nRequirements:\n- Python, RAG and LLMs\n- Docker\n- PostgreSQL\n"
+          "- Business fluency in German and English (must)\n")
+    r = _verdict(ad)
+    assert r.verdict == "low" and "German" in r.verdict_reason
+
+
+def test_years_in_a_tool_the_cv_lacks_is_low():
+    ad = ("Backend Engineer\nRequirements:\n- At least four years with TypeScript and Node.js\n- Docker\n"
+          "- PostgreSQL\n- REST APIs\n")
+    r = _verdict(ad)
+    assert r.verdict == "low" and "4+ years" in r.verdict_reason

@@ -19,6 +19,10 @@ class Requirement(BaseModel):
     quote: str = Field(default="", description="The words in the ad this came from.")
     production: bool = Field(default=False,
                              description="The ad asks for it in production / shipped / years, not just familiarity.")
+    years: int | None = Field(default=None, description="'2+ years with Node.js' -> 2, on that skill only.")
+    any_of: int | None = Field(default=None,
+                               description="Same number = alternatives from one line ('Java, Python or Go'): one is enough.")
+    alone: bool = Field(default=True, description="Also asked for on its own, outside any list of alternatives.")
 
 
 class JobRequirements(BaseModel):
@@ -30,6 +34,7 @@ class JobRequirements(BaseModel):
     lines_read: int = 0
     senior: bool = Field(default=False, description="Title says senior, staff, lead or principal.")
     core: list[str] = Field(default_factory=list, description="Skills named in the job title: the heart of the role.")
+    languages: list[str] = Field(default_factory=list, description="Human languages the ad requires, e.g. 'german'.")
 
     def skills(self) -> set[str]:
         return {r.skill for r in self.requirements}
