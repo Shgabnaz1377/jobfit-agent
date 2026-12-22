@@ -69,8 +69,11 @@ SKILLS: dict[str, list[str]] = {
     "pytorch": ["pytorch", "torch"],
     "hugging face": ["hugging face", "huggingface", "transformers"],
     "nlp": ["nlp", "natural language processing"],
-    "machine learning": ["machine learning", "ml", "scikit-learn", "sklearn"],
+    "machine learning": ["machine learning", "ml", "scikit-learn", "sklearn", "apprendimento automatico"],
     "sql": ["sql"],
+    "etl": ["etl", "elt", "data pipeline", "data pipelines", "data-collection pipelines", "pipelines"],
+    "pandas": ["pandas"],
+    "numpy": ["numpy"],
     "rest api": ["restful", "rest api", "rest apis", "apis", "api"],
     "microservices": ["microservice", "microservices", "distributed systems"],
     "linux": ["linux", "bash", "shell"],
@@ -83,7 +86,7 @@ SKILLS: dict[str, list[str]] = {
 # the only match (e.g. "api" in "an API-first company").
 WEAK_ALIASES = {"api", "apis", "ci", "cloud", "tests", "testing", "queues", "container",
                 "retrieval", "metrics", "logging", "prompts", "agent", "ml", "node", "s3",
-                "warehouses", "rails", "authentication", "authorization"}
+                "warehouses", "rails", "authentication", "authorization", "pipelines"}
 
 
 @cache
@@ -125,6 +128,7 @@ RELATED: dict[str, list[str]] = {
     "pytorch": ["machine learning"],
     "hugging face": ["machine learning", "nlp"],
     "kubernetes": ["docker"],
+    "etl": ["airflow", "celery"],
     "node.js": ["javascript", "typescript"],
     "kotlin": ["java"],
     "airflow": ["celery"],
@@ -149,7 +153,8 @@ _DISPLAY = {"llm": "LLMs", "rag": "RAG", "mcp": "MCP", "nlp": "NLP", "ci/cd": "C
             "sql": "SQL", "vue": "Vue", "evals": "evaluations (evals)", "node.js": "Node.js",
             "c#/.net": "C#/.NET", "c++": "C++", "mongodb": "MongoDB/NoSQL", "graphql": "GraphQL",
             "gpu": "GPU training", "mlops": "MLOps", "dbt": "dbt", "auth": "auth (OAuth/SSO/RBAC)",
-            "on-call": "on-call / SRE"}
+            "on-call": "on-call / SRE", "etl": "ETL / data pipelines",
+            "numpy": "NumPy"}
 
 
 def display(skill: str) -> str:

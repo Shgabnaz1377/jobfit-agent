@@ -57,3 +57,12 @@ def test_a_plus_in_parentheses_only_marks_that_skill_optional():
     reqs = JF.extractor.extract("Engineer\nRequirements:\n- 3 years with Java and cloud platforms (AWS is a plus)\n")
     must = {r.skill: r.must_have for r in reqs.requirements}
     assert must["java"] is True
+
+
+def test_italian_nice_to_have_and_year_ranges():
+    it = JF.extractor.extract("Python Engineer\nRequisiti\n- Almeno 3 anni con Python e Django\n"
+                              "- Costituisce titolo preferenziale la conoscenza di Flask\n")
+    must = {r.skill: r.must_have for r in it.requirements}
+    assert must["python"] and not must["flask"] and it.min_years == 3
+    en = JF.extractor.extract("Data Engineer\nRequirements\n- Minimum 3-5 years with ETL, Pandas and NumPy\n")
+    assert en.min_years == 3 and {"etl", "pandas", "numpy"} <= en.skills()

@@ -20,20 +20,25 @@ from .schemas import JobRequirements, Requirement
 from .skills import SKILLS, find_skills
 
 NICE_MARKERS = re.compile(
-    r"nice[ -]to[ -]have|bonus|a plus|is a plus|preferred|nice-to-haves|good to have|plus:",
+    r"nice[ -]to[ -]have|bonus|a plus|is a plus|preferred|nice-to-haves|good to have|plus:|"
+    r"preferenzial|gradit|apprezzat|costituisce titolo|è un plus|un plus|opzional|facoltativ|"
+    r"souhaité|un atout|von vorteil|wünschenswert",
     re.IGNORECASE,
 )
 REQ_HEADING = re.compile(
     r"requirement|qualification|must|bring|looking for|who you are|about you|you have|profile|"
-    r"skills|nice[ -]to[ -]have|bonus|requisiti|what you need|good fit",
+    r"skills|nice[ -]to[ -]have|bonus|requisiti|what you need|good fit|cosa cerchiamo|"
+    r"competenze|chi cerchiamo|il candidato ideale|profil recherché|anforderungen",
     re.IGNORECASE,
 )
 REQ_WORDS = re.compile(
     r"experience|years|knowledge|familiar|proficien|strong|expert|hands-on|background|"
-    r"ability|comfortable|understanding|track record|degree|fluent",
+    r"ability|comfortable|understanding|track record|degree|fluent|esperienza|conoscenz|"
+    r"anni|capacità|padronanza|laurea",
     re.IGNORECASE,
 )
-YEARS = re.compile(r"(\d{1,2})\s*\+?\s*(?:years|yrs|anni)", re.IGNORECASE)
+YEARS = re.compile(
+    r"(\d{1,2})(?:\s*(?:-|–|to|a)\s*\d{1,2})?\s*\+?\s*(?:years|yrs|anni|ans|jahre)", re.IGNORECASE)
 
 
 class Extractor(Protocol):
