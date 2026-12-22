@@ -66,7 +66,7 @@ def verdict(score: float, matches: list[RequirementMatch], coverage: float,
             return "low", f"The job is in {', '.join(lang)}, which the CV shows no work in"
     else:
         weak_core = []
-    if len(matches) < 3 and coverage >= MIN_COVERAGE and not any(m.status == "met" for m in matches):
+    if 0 < len(matches) < 3 and coverage >= MIN_COVERAGE and not any(m.status == "met" for m in matches):
         return "low", "None of the few skills it names has proof in the CV"
     must_gaps = [m for m in must if m.status != "met"]
     if weak_core and len(must_gaps) >= 3:

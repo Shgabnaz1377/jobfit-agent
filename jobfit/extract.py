@@ -28,7 +28,7 @@ NICE_MARKERS = re.compile(
     re.IGNORECASE,
 )
 REQ_HEADING = re.compile(
-    r"requirement|qualification|must|bring|looking for|who you are|about you|you have|profile|"
+    r"good fit|great fit|requirement|qualification|must|bring|looking for|who you are|about you|you have|profile|"
     r"skills|nice[ -]to[ -]have|bonus|requisiti|what you need|good fit|cosa cerchiamo|"
     r"competenze|chi cerchiamo|il candidato ideale|profil recherché|anforderungen",
     re.IGNORECASE,
