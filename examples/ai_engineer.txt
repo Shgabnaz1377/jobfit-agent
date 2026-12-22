@@ -1,0 +1,9 @@
+AI Engineer
+What we are looking for:
+- 2+ years building LLM-powered features in production
+- Strong Python; services in FastAPI, deployed with Docker on GCP
+- Retrieval-augmented generation, embeddings and a vector database
+- Evaluations: you measure quality, latency and cost
+Nice to have:
+- Kubernetes
+- Fine-tuning with LoRA

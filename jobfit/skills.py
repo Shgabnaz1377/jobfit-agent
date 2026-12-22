@@ -1,0 +1,120 @@
+"""A small skill vocabulary: canonical name -> the ways people write it.
+
+Used by the offline extractor, by retrieval (to expand a query) and by the
+grounding check on letters. Keeping one vocabulary means the three agree.
+"""
+
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+
+SKILLS: dict[str, list[str]] = {
+    "python": ["python"],
+    "typescript": ["typescript", "type script"],
+    "javascript": ["javascript", "node.js", "nodejs"],
+    "go": ["golang", r"go\b(?= |,|/|\))"],
+    "django": ["django", "drf", "django rest framework"],
+    "fastapi": ["fastapi"],
+    "flask": ["flask"],
+    "vue": ["vue", "vue.js", "vue 3", "nuxt"],
+    "react": ["react", "react.js"],
+    "postgresql": ["postgresql", "postgres", "pgvector"],
+    "redis": ["redis"],
+    "celery": ["celery", "task queue", "message queue", "queues"],
+    "docker": ["docker", "container", "containers", "containerized"],
+    "kubernetes": ["kubernetes", "k8s", "helm"],
+    "terraform": ["terraform", "infrastructure as code", "iac"],
+    "ci/cd": ["ci/cd", "ci", "github actions", "gitlab ci", "continuous integration"],
+    "cloud": ["aws", "gcp", "google cloud", "azure", "cloud run", "lambda", "cloud"],
+    "llm": ["llm", "llms", "large language model", "large language models", "gpt", "claude",
+            "openai", "anthropic", "gemini", "generative ai", "genai", "gen ai"],
+    "rag": ["rag", "retrieval-augmented generation", "retrieval augmented generation", "retrieval"],
+    "embeddings": ["embedding", "embeddings", "vector database", "vector databases",
+                   "vector db", "vector search", "semantic search"],
+    "agents": ["agent", "agents", "agentic", "agent patterns", "agent frameworks", "tool use",
+               "tool calling", "function calling"],
+    "mcp": ["mcp", "model context protocol"],
+    "evals": ["eval", "evals", "evaluation", "evaluations", "llm-as-judge", "llm as a judge",
+              "benchmark", "benchmarks", "benchmarking"],
+    "observability": ["observability", "monitoring", "tracing", "traces", "logging", "metrics"],
+    "prompt engineering": ["prompt engineering", "prompting", "prompts"],
+    "fine-tuning": ["fine-tuning", "fine tuning", "finetuning", "lora", "qlora", "post-training"],
+    "pytorch": ["pytorch", "torch"],
+    "hugging face": ["hugging face", "huggingface", "transformers"],
+    "nlp": ["nlp", "natural language processing"],
+    "machine learning": ["machine learning", "ml", "scikit-learn", "sklearn"],
+    "sql": ["sql"],
+    "rest api": ["restful", "rest api", "rest apis", "apis", "api"],
+    "microservices": ["microservice", "microservices", "distributed systems"],
+    "linux": ["linux", "bash", "shell"],
+    "testing": ["pytest", "unit tests", "testing", "test automation", "tests"],
+    "english": ["english"],
+    "italian": ["italian", "italiano"],
+}
+
+# Phrases that are too generic to count as a skill on their own when they are
+# the only match (e.g. "api" in "an API-first company").
+WEAK_ALIASES = {"api", "apis", "ci", "cloud", "tests", "testing", "queues", "container",
+                "retrieval", "metrics", "logging", "prompts", "agent", "ml"}
+
+
+@lru_cache(maxsize=None)
+def _pattern(alias: str) -> re.Pattern[str]:
+    # Aliases that already contain regex syntax are used as is.
+    if any(ch in alias for ch in "\\(?"):
+        return re.compile(r"(?<![\w-])" + alias, re.IGNORECASE)
+    # A hyphen may follow ("LLM-powered") but not precede ("non-llm").
+    return re.compile(r"(?<![\w-])" + re.escape(alias) + r"(?!\w)", re.IGNORECASE)
+
+
+def find_skills(text: str, include_weak: bool = True) -> dict[str, str]:
+    """Return {canonical skill: first matching alias} found in text."""
+    found: dict[str, str] = {}
+    for skill, aliases in SKILLS.items():
+        for alias in aliases:
+            if not include_weak and alias in WEAK_ALIASES:
+                continue
+            if _pattern(alias).search(text):
+                found[skill] = alias
+                break
+    return found
+
+
+def aliases(skill: str) -> list[str]:
+    return SKILLS.get(skill, [skill])
+
+
+# When the exact skill is missing, these nearby skills count as partial
+# evidence ("has Docker, not Kubernetes yet"). Explainable on purpose.
+RELATED: dict[str, list[str]] = {
+    "llm": ["nlp", "machine learning"],
+    "rag": ["embeddings", "llm", "nlp"],
+    "embeddings": ["nlp", "machine learning"],
+    "agents": ["llm"],
+    "mcp": ["agents", "rest api"],
+    "evals": ["testing", "machine learning"],
+    "fine-tuning": ["machine learning", "pytorch", "hugging face"],
+    "pytorch": ["machine learning"],
+    "hugging face": ["machine learning", "nlp"],
+    "kubernetes": ["docker"],
+    "observability": ["celery"],
+    "flask": ["django", "fastapi"],
+    "fastapi": ["django", "flask"],
+    "django": ["fastapi", "flask"],
+    "react": ["vue"],
+    "vue": ["react"],
+    "go": ["python"],
+    "typescript": ["javascript"],
+    "sql": ["postgresql"],
+    "postgresql": ["sql"],
+}
+
+_DISPLAY = {"llm": "LLMs", "rag": "RAG", "mcp": "MCP", "nlp": "NLP", "ci/cd": "CI/CD",
+            "postgresql": "PostgreSQL", "fastapi": "FastAPI", "pytorch": "PyTorch",
+            "typescript": "TypeScript", "javascript": "JavaScript", "rest api": "REST APIs",
+            "sql": "SQL", "vue": "Vue", "evals": "evaluations (evals)"}
+
+
+def display(skill: str) -> str:
+    return _DISPLAY.get(skill, skill[:1].upper() + skill[1:])

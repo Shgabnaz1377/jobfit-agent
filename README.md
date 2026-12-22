@@ -1,0 +1,104 @@
+# JobFit Agent
+
+An LLM agent that reads a job ad, finds evidence in a CV with hybrid retrieval,
+scores the fit, and drafts a cover letter that **only claims what the CV can prove**.
+Built eval-first: every change runs against a golden set in CI, and the build
+fails if quality drops.
+
+```
+$ jobfit analyze examples/ai_engineer.txt --offline
+AI Engineer
+Fit score: 72.2/100
+  ~ llm                (must)     ✓ = evidence found
+  ✓ python             (must)     ~ = only a related skill found
+  ✓ fastapi            (must)     ✗ = nothing found
+  ...
+```
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Job ad] --> B[Extract requirements<br/>rules or Claude + Pydantic]
+  B --> C[Hybrid retrieval<br/>BM25 + vectors over CV chunks]
+  C --> D[Match + score<br/>met / partial / missing]
+  D --> E[Draft letter]
+  E --> F{Grounding check}
+  F -- passes --> G[Report + letter<br/>a person reviews it]
+  F -- invents a skill --> H[Template fallback]
+  H --> G
+```
+
+| Step | File | What it does |
+| --- | --- | --- |
+| Extract | `jobfit/extract.py` | Rule-based extractor (offline, deterministic) or Claude returning JSON that is validated with Pydantic; skills outside the vocabulary are dropped, bad JSON falls back to rules. |
+| Chunk | `jobfit/cv.py` | One chunk per CV bullet, labelled with its section. |
+| Retrieve | `jobfit/retrieve.py` | BM25 + hashed character-n-gram vectors, min-max normalised and mixed (alpha 0.6). The section heading is indexed with each chunk (contextual chunks); queries are expanded with skill aliases. |
+| Score | `jobfit/score.py` | `met` if a chunk names the skill, `partial` if it names a related one (Docker for Kubernetes), else `missing`. Must-haves weigh double; asking for more years than the CV has multiplies the score by 0.7. |
+| Letter | `jobfit/letter.py` | Template writer or Claude. `ungrounded_skills()` rejects any sentence that claims a skill the CV does not show, unless it is an honest "I have not worked with X". |
+| Agent | `jobfit/agent.py` | Tool-use loop on the Anthropic Messages API with a hard step budget. Tools can read and draft; nothing can send or submit. |
+| MCP | `jobfit/mcp_server.py` | The same three tools (`search_cv`, `score_fit`, `draft_letter`) over the Model Context Protocol, for Claude Desktop. |
+| API + UI | `jobfit/api.py` | FastAPI `POST /api/analyze` and a one-page UI at `/`. |
+| Tracing | `jobfit/llm.py` | Every model call logs tag, model, tokens and latency to `traces/llm.jsonl`. |
+
+## Evals
+
+`python -m evals.run` (offline mode, the one CI runs):
+
+| Metric | Value | Gate |
+| --- | --- | --- |
+| Requirement extraction F1 (12 labelled ads) | 1.00 | ≥ 0.80 |
+| Extraction F1 on 6 **held-out** ads | 0.98 | reported |
+| Must-have vs nice-to-have accuracy | 1.00 | reported |
+| Retrieval recall@3 (16 natural-language queries) | 0.84 | ≥ 0.80 |
+| Retrieval MRR | 0.83 | reported |
+| Ranking: every "good fit" ad scores above every "poor fit" ad | 0.89 | ≥ 0.85 |
+| Letters with zero ungrounded claims | 1.00 | = 1.00 |
+
+How the numbers moved while building it (same golden set):
+
+| Change | Retrieval recall@3 | Ranking | Grounded letters |
+| --- | --- | --- | --- |
+| First version | 0.67 | 0.63 | 0.08 |
+| Section headings indexed with chunks, light stemming, alias expansion | 0.84 | | |
+| Years-of-experience penalty | | 0.89 | |
+| Grounding check reads sentences, allows honest "I have not…" | | | 1.00 |
+
+The 12 main ads were written for this eval, modelled on real AI-engineer postings
+(December 2026), and the extractor's vocabulary was tuned on them, so their 1.00
+is optimistic. The 6 held-out ads were written afterwards and not tuned on; they
+are the honest number. Fit labels ("good" / "poor") describe the CV in
+`data/cv/` as it is today.
+
+## What does not work yet
+
+- **Synonyms outside the vocabulary.** "teaching and mentoring" does not find "Taught Python"; "models call our internal tools" is not recognised as agents. A hosted embedding model behind the `Embedder` protocol should fix the first; the retrieval eval will show if it does.
+- **LLM mode has no published eval numbers yet.** It is covered by unit tests with fake clients; `python -m evals.run --llm` runs it with an `ANTHROPIC_API_KEY`.
+- **Fit labels are one person's judgement** on 18 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
+
+## Run it
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q                       # 12 tests
+python -m evals.run             # evals + gates
+jobfit analyze examples/ai_engineer.txt --offline
+uvicorn jobfit.api:app          # http://localhost:8000
+export ANTHROPIC_API_KEY=...    # optional: Claude for extraction, letters and the agent
+jobfit agent "Should I apply to this? $(cat examples/ai_engineer.txt)"
+```
+
+Claude Desktop (MCP):
+
+```json
+{"mcpServers": {"jobfit": {"command": "python", "args": ["-m", "jobfit.mcp_server"]}}}
+```
+
+Docker: `docker build -t jobfit . && docker run -p 8000:8000 jobfit`
+
+## Stack
+
+Python 3.11+, Pydantic, NumPy, FastAPI, Anthropic SDK, MCP Python SDK 2.x, pytest, GitHub Actions.
+
+MIT licence. By [Shabnaz Ghaffari](https://www.shabnazghaffari.com).

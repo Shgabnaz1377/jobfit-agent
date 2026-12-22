@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JobFit Agent</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2937}
+ textarea{width:100%;height:220px;font:inherit;padding:.6rem;border:1px solid #cbd5e1;border-radius:8px}
+ button{margin-top:.6rem;padding:.6rem 1.2rem;border:0;border-radius:8px;background:#4f46e5;color:#fff;font-weight:600;cursor:pointer}
+ .score{font-size:2.4rem;font-weight:700}
+ table{border-collapse:collapse;width:100%;margin-top:1rem}td,th{border-bottom:1px solid #e5e7eb;padding:.4rem;text-align:left;vertical-align:top;font-size:.92rem}
+ .met{color:#15803d}.partial{color:#b45309}.missing{color:#b91c1c}
+ pre{white-space:pre-wrap;background:#f8fafc;padding:1rem;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>JobFit Agent</h1>
+<p>Paste a job ad. The agent extracts its requirements, finds evidence in the CV, scores the fit and drafts a letter that only claims what the CV proves.</p>
+<textarea id="ad" placeholder="Paste the job ad here"></textarea>
+<button id="go">Analyse</button>
+<div id="out"></div>
+<script>
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+document.getElementById('go').addEventListener('click', async () => {
+  const out = document.getElementById('out'); out.replaceChildren(el('p', 'Working…'));
+  const res = await fetch('/api/analyze', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ad: document.getElementById('ad').value})});
+  if (!res.ok) { out.replaceChildren(el('p', 'Error ' + res.status)); return; }
+  const r = await res.json();
+  out.replaceChildren(el('h2', r.title || 'Result'), el('div', r.score + ' / 100', 'score'));
+  if (r.years_note) out.append(el('p', r.years_note));
+  const t = el('table'); const head = el('tr'); ['Requirement', 'Status', 'Evidence from the CV'].forEach(h => head.append(el('th', h))); t.append(head);
+  r.matches.forEach(m => { const tr = el('tr'); tr.append(el('td', m.requirement.skill + (m.requirement.must_have ? '' : ' (nice to have)')), el('td', m.status, m.status), el('td', m.evidence[0] ? m.evidence[0].text : '')); t.append(tr); });
+  out.append(t, el('h3', 'Draft letter (review before sending)'), el('pre', r.letter));
+});
+</script>
+</body>
+</html>
