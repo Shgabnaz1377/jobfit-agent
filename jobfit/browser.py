@@ -50,6 +50,11 @@ SUBMIT_BUTTON = re.compile(r"^\s*(submit( application)?|send( application)?|appl
                            re.IGNORECASE)
 CONSENT = re.compile(r"privacy|gdpr|consent|i agree|i accept|acconsento|accetto|trattamento dei dati|data protection|"
                      r"i have read", re.IGNORECASE)
+# Extra permissions beyond this application (talent pool, demographics, marketing): never ticked.
+EXTRA_CONSENT = re.compile(r"demographic|future (job )?opportunit|other (roles|positions|openings)|talent (pool|community)|"
+                           r"marketing|newsletter|stay in touch|keep me (updated|informed)", re.IGNORECASE)
+AGREE = re.compile(r"^(yes|i agree|i accept|i confirm|i acknowledge|i have read|acconsento|accetto|si|sì)\b",
+                   re.IGNORECASE)
 COVER_FILE = re.compile(r"cover|motivation|lettera", re.IGNORECASE)
 ITALIAN = re.compile(r"\b(il|della|per|con|che|sviluppatore|esperienza|lavoro|requisiti|conoscenza)\b", re.IGNORECASE)
 
@@ -61,7 +66,7 @@ COLLECT_JS = r"""
     const r = el.getBoundingClientRect(), s = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
   };
-  const clean = t => (t || '').replace(/\s+/g, ' ').replace(/\*/g, '').trim();
+  const clean = t => (t || '').replace(/\s+/g, ' ').replace(/[*✱]/g, '').trim();
   const labelOf = el => {
     if (el.getAttribute('aria-label')) return clean(el.getAttribute('aria-label'));
     const by = el.getAttribute('aria-labelledby');
@@ -77,6 +82,11 @@ COLLECT_JS = r"""
     const type = (el.type || el.tagName).toLowerCase();
     if (['hidden', 'submit', 'button', 'reset', 'image', 'search'].includes(type)) continue;
     if (!vis(el) || el.disabled || (el.readOnly && type !== 'file')) continue;
+    // Greenhouse/react-select mirror inputs and invisible reCAPTCHA fields are not questions.
+    if (el.getAttribute('aria-hidden') === 'true' || /recaptcha/i.test(el.name || el.id)) continue;
+    if (el.tabIndex < 0 && type !== 'file' && el.getAttribute('role') !== 'combobox') continue;
+    // Ashby's "autofill from resume" box would overwrite answers with parsed guesses.
+    if (type === 'file' && /autofill/i.test((el.closest('div') && el.closest('div').parentElement || {}).innerText || '')) continue;
     const required = el.required || el.getAttribute('aria-required') === 'true' ||
       /\*/.test((el.closest('label, .field, .form-group, fieldset, li') || {}).innerText || '');
     if (type === 'radio') {
@@ -91,7 +101,22 @@ COLLECT_JS = r"""
     }
     const id = 'f' + (n++);
     el.setAttribute('data-jf', id);
-    const item = { id, label: labelOf(el), kind: type === 'select-one' ? 'select' : type, options: [], required,
+    let label = labelOf(el);
+    if (type === 'file') {
+      const key = `${el.id} ${el.name}`;
+      if (/cover/i.test(key)) label = 'Cover Letter';
+      else if (/resume|cv\b|curriculum/i.test(key)) label = 'Resume/CV';
+      else if (!label || /^(attach|upload|browse|dropbox|google drive)/i.test(label)) {
+        let up = el.parentElement;
+        for (let i = 0; i < 5 && up; i++, up = up.parentElement) {
+          const l = up.querySelector('label, legend, [class*="label"]');
+          if (l && !/^(attach|upload|browse)/i.test(clean(l.innerText))) { label = clean(l.innerText); break; }
+        }
+      }
+    }
+    const kind = el.getAttribute('role') === 'combobox' && el.tagName !== 'SELECT' ? 'combobox'
+      : type === 'select-one' ? 'select' : type;
+    const item = { id, label, kind, options: [], required,
                    value: el.type === 'checkbox' ? String(el.checked) : (el.value || '') };
     if (el.tagName === 'SELECT') item.options = [...el.options].map(o => clean(o.text)).filter(t => t && !/^(select|choose|seleziona|--)/i.test(t));
     out.push(item);
@@ -100,7 +125,7 @@ COLLECT_JS = r"""
 }
 """
 
-KIND_TO_TYPE = {"text": "text", "email": "email", "tel": "tel", "url": "url", "number": "number",
+KIND_TO_TYPE = {"combobox": "select", "text": "text", "email": "email", "tel": "tel", "url": "url", "number": "number",
                 "textarea": "textarea", "select": "select", "radio": "select", "checkbox": "checkbox",
                 "file": "file"}
 
@@ -120,6 +145,11 @@ class ApplyResult:
 
     def to_json(self) -> str:
         return json.dumps(self.__dict__, ensure_ascii=False)
+
+
+def required_protected(fields: list[dict[str, Any]]) -> list[str]:
+    """Labels of required questions we never answer (nationality, citizenship, birth date...)."""
+    return [f["label"] for f in fields if f["required"] and PROTECTED.search(f["label"] or "")]
 
 
 class BrowserApplier:
@@ -192,8 +222,7 @@ class BrowserApplier:
             return
 
         # Rule: a form that requires a protected answer is skipped entirely.
-        protected = [f["label"] for f in fields if f["required"] and PROTECTED.search(f["label"] or "")]
-        if protected:
+        if protected := required_protected(fields):
             result.status = "skipped"
             result.reason = f"Form requires a protected question ({protected[0]}). Skipped by rule."
             return
@@ -225,9 +254,19 @@ class BrowserApplier:
     # ---- decisions ----
     def _decide(self, f: dict[str, Any], report, cv: Path) -> Decision:
         label, kind = f["label"] or "(no label)", f["kind"]
-        if kind == "checkbox" and CONSENT.search(label):
-            return Decision(field_id=f["id"], label=label, action="fill", value="true",
-                            source="rule: privacy consent for this application")
+        if CONSENT.search(label) and kind in ("checkbox", "radio", "select", "combobox"):
+            if EXTRA_CONSENT.search(label) and not f["required"]:
+                return Decision(field_id=f["id"], label=label, action="refuse",
+                                reason="Optional extra permission (talent pool, demographics, marketing): left unticked.")
+            if kind == "checkbox":
+                return Decision(field_id=f["id"], label=label, action="fill", value="true",
+                                source="rule: privacy consent for this application")
+            agree = next((o for o in f.get("options", []) if AGREE.search(o)), None)
+            if agree is None and kind == "combobox":
+                agree = "I acknowledge" if re.search(r"acknowledge", label, re.IGNORECASE) else "Yes"
+            if agree:
+                return Decision(field_id=f["id"], label=label, action="fill", value=agree,
+                                source="rule: privacy consent for this application")
         if kind == "file":
             if COVER_FILE.search(label):
                 return Decision(field_id=f["id"], label=label, action="ask",
@@ -271,6 +310,7 @@ class BrowserApplier:
             result.status, result.reason = "skipped", "job closed"
             return True
         if any(CAPTCHA_FRAME.search(fr.url or "") and re.search(r"anchor|challenge|hcaptcha|turnstile", fr.url)
+               and "size=invisible" not in fr.url  # invisible reCAPTCHA runs on submit without a puzzle
                for fr in page.frames) or CAPTCHA_TEXT.search(body):
             reason = "CAPTCHA or human check"
         else:
@@ -295,6 +335,16 @@ class BrowserApplier:
             page.select_option(sel, label=d.value, timeout=5000)
         elif kind == "radio":
             page.check(f'[data-jf="{f["id"]}:{d.value}"]', timeout=5000)
+        elif kind == "combobox":
+            # Searchable dropdowns (react-select on Greenhouse, Ashby): type, then pick the first match.
+            box = page.locator(sel)
+            box.click(timeout=5000)
+            box.fill(d.value, timeout=5000)
+            page.wait_for_timeout(600)
+            if page.locator('[role="option"]').count() == 0:
+                page.keyboard.press("Escape")
+                raise ValueError(f"no option matches {d.value!r}")
+            page.keyboard.press("Enter")
         else:
             page.fill(sel, d.value, timeout=5000)
 

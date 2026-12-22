@@ -1,0 +1,26 @@
+<html><body><form action="thanks.html">
+<div class="field"><label for="email">Email *</label><input id="email" type="email" required></div>
+<div class="field"><label for="country">Country *</label>
+  <input id="country" role="combobox" aria-required="true" autocomplete="off"><input id="country-mirror" aria-hidden="true" tabindex="-1" required>
+  <div id="list" role="listbox"></div><span id="chosen"></span></div>
+<div class="field"><label for="privacy">Please confirm you have read our Privacy Notice *</label>
+  <input id="privacy" role="combobox" aria-required="true"></div>
+<div class="field"><label><input type="checkbox" id="demo"> I consent to the processing of my demographic data</label></div>
+<button type="submit">Submit</button></form>
+<script>
+const OPTIONS = {country: ["Italy", "Ireland", "Israel"], privacy: ["Yes, I have read it", "No"]};
+for (const id of Object.keys(OPTIONS)) {
+  const box = document.getElementById(id);
+  box.addEventListener('input', () => {
+    const list = document.getElementById('list'); list.innerHTML = '';
+    for (const o of OPTIONS[id].filter(o => o.toLowerCase().startsWith(box.value.toLowerCase()))) {
+      const d = document.createElement('div'); d.setAttribute('role', 'option'); d.textContent = o; list.appendChild(d);
+    }
+  });
+  box.addEventListener('keydown', e => {
+    const first = document.querySelector('#list [role=option]');
+    if (e.key === 'Enter' && first) { e.preventDefault(); box.value = first.textContent; box.dataset.picked = first.textContent;
+      document.getElementById('list').innerHTML = ''; }
+  });
+}
+</script></body></html>

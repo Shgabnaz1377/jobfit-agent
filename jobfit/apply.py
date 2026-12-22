@@ -35,13 +35,15 @@ Action = Literal["fill", "attach", "ask", "refuse"]
 PROTECTED = re.compile(
     r"nationalit|citizenship|cittadinanza|nazionalit|passport|country of (birth|origin)|"
     r"place of birth|luogo di nascita|date of birth|birth ?date|data di nascita|\bage\b|"
-    r"gender|sesso|ethnic|race|religio|marital|pregnan|disabilit|sexual orientation|veteran",
+    r"gender|sesso|ethnic|race|religio|marital|pregnan|disabilit|sexual orientation|veteran|"
+    r"transgender|neurodiver|hispanic|latin[oa]|pronoun",
     re.IGNORECASE,
 )
 HUMAN_ONLY = re.compile(r"captcha|are you (a )?human|verification code|one[- ]time code|otp",
                         re.IGNORECASE)
 LETTER = re.compile(r"cover letter|why (do you want|are you interested|this role|us)|motivation|"
-                    r"lettera di presentazione|tell us about yourself|why should we",
+                    r"lettera di presentazione|tell us about yourself|why should we|what attracted you|"
+                    r"why do you want to (join|work)",
                     re.IGNORECASE)
 YEARS_Q = re.compile(r"how many years|years of (professional )?experience|anni di esperienza",
                      re.IGNORECASE)
@@ -64,6 +66,8 @@ class Profile(BaseModel):
     start_date: str = ""
     salary: str = ""
     languages: str = ""
+    country: str = ""
+    current_company: str = ""
     years: dict[str, float] = Field(default_factory=dict, description="Years per skill; total under 'total'.")
     cv_file: str = "CV.pdf"
 
@@ -111,6 +115,8 @@ PROFILE_FIELDS: list[tuple[str, str]] = [
     (r"authori[sz]ed to work|right to work|work permit|eligible to work|autorizzat", "work_authorization"),
     (r"start date|notice period|available to start|when can you start|disponibilit", "start_date"),
     (r"salary|compensation|ral\b|retribuzione", "salary"),
+    (r"^country\b|country of residence|^paese", "country"),
+    (r"current (company|employer)|azienda attuale", "current_company"),
     (r"city|location|where are you based|città|residenza", "city"),
     (r"languages?\b|lingue", "languages"),
 ]
@@ -171,6 +177,8 @@ class ApplyAgent:
 
     def _profile(self, f: FormField, base: dict) -> Decision | None:
         p = self.profile
+        if re.search(r"pronounc|twitter|\bx\.com", f.label, re.IGNORECASE):
+            return None  # "spell your name as it's pronounced" is not the name field
         for pattern, attr in PROFILE_FIELDS:
             if not re.search(pattern, f.label, re.IGNORECASE):
                 continue

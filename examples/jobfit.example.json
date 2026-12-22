@@ -26,6 +26,8 @@
   "title": "engineer|developer|scientist",
   "location": "remote|europe|emea|ital|milan",
   "log": "applications.jsonl",
+  "history": ["older_applications.csv", "history.txt"],
+  "skip_companies": ["Acme Corp"],
   "browser_profile": "browser-profile",
   "chrome": null
 }

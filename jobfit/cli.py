@@ -86,10 +86,11 @@ def _flow(args) -> int:
                             base / cfg["cv_it"] if cfg.get("cv_it") else None, log_path=log,
                             headless=not args.show, executable_path=cfg.get("chrome"),
                             user_data_dir=base / cfg["browser_profile"] if cfg.get("browser_profile") else None)
-    done = set()
-    if log.exists():
-        done = {json.loads(line)["url"] for line in log.read_text().splitlines()
-                if line.strip() and json.loads(line)["status"] in ("applied", "skipped")}
+    from .history import History
+
+    history = History.load([log, *(base / h for h in cfg.get("history", []))])
+    for name in cfg.get("skip_companies", []):
+        history.add(name)
     with runner:
         if args.cmd == "apply":
             ad = Path(args.ad).read_text(encoding="utf-8") if args.ad else ""
@@ -98,10 +99,16 @@ def _flow(args) -> int:
                 page.goto(args.url, wait_until="domcontentloaded")
                 ad = page.inner_text("body")
                 page.close()
+            if history.done(url=args.url):
+                print("already applied to this URL; nothing done")
+                return 0
             results = [runner.apply(args.url, ad, submit=args.submit)]
         else:
             ok = ("high", "medium", "unclear") if args.include_unclear else ("high", "medium")
-            todo = [j for j in jobs if j.url not in done and j.verdict in ok][: args.limit]
+            already = [j for j in jobs if history.done(j.company, j.url)]
+            for j in already:
+                print(f"already  {j.company:<14} {j.title[:60]}  (applied or handled before, skipped)")
+            todo = [j for j in jobs if j not in already and j.verdict in ok][: args.limit]
             results = [runner.apply(j.url, f"{j.title}\n{j.text}", company=j.company, submit=args.submit) for j in todo]
     for r in results:
         print(f"{r.status:9} {r.company:<14} {r.title[:50]:<50} {r.reason}")

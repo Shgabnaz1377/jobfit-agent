@@ -99,6 +99,14 @@ jobfit run --limit 5 --submit        # submit the ones where every required fiel
 | CAPTCHA, login, e-mailed code | Stops, reports "needs you" with the link |
 | Anything required still open | Does not submit, even with `--submit` |
 
+| Searchable dropdowns (Greenhouse, Ashby) | Types the answer and picks a real option; no match -> "needs you" |
+| Optional extra consent (talent pool, demographics, marketing) | Left unticked; the privacy consent for the application itself is given |
+| Company already applied to | Skipped: reads JobFit's log plus any history files you list (`history` in the config: CSV, `date\|Company\|status` lines, or names) |
+
+Checked on four real forms (Elastic, Monzo on Greenhouse; Pigment on Lever; Photoroom on
+Ashby), reading fields only. Elastic was skipped because a required question asks for
+citizenship. The field lists are in `tests/fixtures/real_forms/`.
+
 Every attempt is one line in `applications.jsonl` (status, and per field: action,
 value, source), so any answer can be traced. Tested in CI on local forms with Chrome:
 listing -> form, dry run, real submit, required-nationality skip, CAPTCHA.

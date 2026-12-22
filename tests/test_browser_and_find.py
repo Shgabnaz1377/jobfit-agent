@@ -81,3 +81,67 @@ def test_find_ranks_and_drops_low():
 
     jobs = find({"greenhouse": ["acme"], "ashby": ["none"]}, JF, title="engineer", location="europe", fetch=fake)
     assert [j.title for j in jobs] == ["Backend Engineer"] and jobs[0].verdict == "high"
+
+
+def test_history_skips_companies_and_urls_from_any_log(tmp_path):
+    from jobfit.history import History
+
+    (tmp_path / "h.txt").write_text("2026-12-21|Prima Assicurazioni S.p.A.|applied|form\n"
+                                    "2026-12-21|TMC|closed|expired\n")
+    (tmp_path / "a.csv").write_text("company,url,status\nMollie,https://x/9,skipped\n")
+    (tmp_path / "log.jsonl").write_text(json.dumps({"company": "acme", "url": "https://y/1", "status": "applied"}) + "\n")
+    h = History.load([tmp_path / "h.txt", tmp_path / "a.csv", tmp_path / "log.jsonl", tmp_path / "missing.txt"])
+    assert h.done("prima") and h.done("mollie") and h.done(url="https://y/1/")
+    assert not h.done("tmc")  # closed ads may come back
+    assert not h.done("primer") and not h.done("ab")
+
+
+REAL = Path(__file__).parent / "fixtures" / "real_forms"
+
+
+def _decisions(name):
+    from jobfit.browser import BrowserApplier, required_protected
+
+    fields = json.loads((REAL / f"{name}.json").read_text())
+    ba = BrowserApplier(JF, profile(), cv_en=FORMS / "form.html", log_path=Path("/dev/null"))
+    rep = JF.analyze(AD)
+    decided = {f["label"]: ba._decide(f, rep, FORMS / "form.html") for f in fields}
+    return required_protected(fields), _Prefix(decided)
+
+
+class _Prefix(dict):
+    def __getitem__(self, start):
+        return next(v for k, v in self.items() if k.startswith(start))
+
+
+def test_real_greenhouse_form_with_required_citizenship_is_skipped():
+    protected, _ = _decisions("elastic-aiobs")
+    assert protected and "citizenship" in protected[0]
+
+
+def test_real_forms_consent_and_protected_questions():
+    protected, d = _decisions("monzo-backend3")
+    assert not protected
+    assert d["Keeping your data safe is really importan"].value == "Yes"           # privacy: agree
+    assert d["By checking this box, I consent to Monzo "].action == "refuse"      # demographics: no
+    assert d["How would you describe your gender ident"].action == "refuse"
+    assert d["Do you consider yourself to be neurodiver"].action == "refuse"
+    assert d["What's the most interesting project you'"].action == "ask"         # never invented
+    _, d = _decisions("pigment-growth")
+    assert d["Yes, Pigment can contact me about future"].action == "refuse"       # talent pool: no
+    assert d["He/him"].action != "fill"  # pronoun choice is left to the person
+    _, d = _decisions("photoroom-ml")
+    assert d["Data Consent"].value == "I agree"
+
+
+def test_searchable_dropdowns_pick_a_real_option_and_extra_consent_stays_off(applier):
+    p = profile()
+    p.country = "Italy"
+    with applier(p) as run:
+        r = run.apply((FORMS / "combobox.html").as_uri(), AD)
+    by = {d["label"]: d for d in r.decisions}
+    assert by["Country"]["action"] == "fill" and by["Country"]["value"] == "Italy"
+    assert by["Please confirm you have read our Privacy Notice"]["action"] == "fill"
+    assert by["I consent to the processing of my demographic data"]["action"] == "refuse"
+    assert "Country" not in " ".join(r.needs_you)
+    assert len([d for d in r.decisions if d["label"] == "Country"]) == 1  # hidden mirror input ignored
