@@ -17,6 +17,8 @@ class Requirement(BaseModel):
     skill: str = Field(description="Canonical skill name, e.g. 'python', 'rag', 'kubernetes'.")
     must_have: bool = True
     quote: str = Field(default="", description="The words in the ad this came from.")
+    production: bool = Field(default=False,
+                             description="The ad asks for it in production / shipped / years, not just familiarity.")
 
 
 class JobRequirements(BaseModel):
@@ -26,6 +28,8 @@ class JobRequirements(BaseModel):
     unread: list[str] = Field(default_factory=list,
                               description="Requirement lines that name no skill the vocabulary knows.")
     lines_read: int = 0
+    senior: bool = Field(default=False, description="Title says senior, staff, lead or principal.")
+    core: list[str] = Field(default_factory=list, description="Skills named in the job title: the heart of the role.")
 
     def skills(self) -> set[str]:
         return {r.skill for r in self.requirements}
@@ -49,6 +53,7 @@ class RequirementMatch(BaseModel):
     requirement: Requirement
     status: Literal["met", "partial", "missing"]
     evidence: list[Evidence] = Field(default_factory=list)
+    note: str = ""
 
 
 class FitReport(BaseModel):

@@ -22,20 +22,38 @@ MAIN_LANGUAGES = {"java", "kotlin", "c#/.net", "go", "rust", "c++", "scala", "ph
 MIN_COVERAGE = 0.5
 
 
+SENIOR_YEARS = 5
+
+
 def verdict(score: float, matches: list[RequirementMatch], coverage: float,
-            years_note: str = "") -> tuple[str, str]:
+            years_note: str = "", reqs: JobRequirements | None = None,
+            cv_years: int | None = None) -> tuple[str, str]:
     """Turn the numbers into a decision, and say why. 'unclear' is a real answer."""
     must = [m for m in matches if m.requirement.must_have]
+    if reqs is not None and cv_years is not None:
+        if reqs.senior and cv_years < SENIOR_YEARS:
+            return "low", f"Senior role; the CV shows {cv_years} years"
+        if reqs.min_years is not None and reqs.min_years - cv_years >= 2:
+            return "low", f"Asks for {reqs.min_years}+ years; the CV shows {cv_years}"
     blockers = [m.requirement.skill for m in must
                 if m.status == "missing" and m.requirement.skill in MAIN_LANGUAGES]
     if blockers:
         return "low", f"Main language you don't use: {', '.join(blockers)}"
+    if reqs is not None and reqs.core:
+        core = [m for m in matches if m.requirement.skill in reqs.core]
+        if any(m.status == "missing" for m in core):
+            return "low", "The skill in the job title is not in the CV"
+        weak_core = [m.requirement.skill for m in core if m.status != "met"]
+    else:
+        weak_core = []
     if len(matches) < 3 or coverage < MIN_COVERAGE:
         return "unclear", (f"I understood only {round(coverage * 100)}% of the requirement lines"
                            if coverage < MIN_COVERAGE else "The ad names fewer than 3 skills I know")
     gaps = [m for m in must if m.status != "met"]
-    if score >= 70 and len(gaps) <= 2:
+    if score >= 70 and len(gaps) <= 2 and not weak_core:
         return "high", "Most must-haves have proof in the CV"
+    if weak_core and score >= 45:
+        return "medium", f"The core skill ({', '.join(weak_core)}) has no proof from a job yet"
     if score >= 45:
         if years_note and not gaps:
             return "medium", years_note
@@ -51,8 +69,14 @@ def match_requirements(reqs: JobRequirements, retriever: HybridRetriever, k: int
         # Show the strongest kind of proof first: a work or project line beats the skills list.
         sections = {c.id: c.section for c in retriever.chunks}
         literal.sort(key=lambda e: (section_rank(sections.get(e.chunk_id, "")), -e.score))
-        if literal:
-            matches.append(RequirementMatch(requirement=req, status="met", evidence=literal))
+        at_work = [e for e in literal if sections.get(e.chunk_id, "").lower().startswith("experience")]
+        if literal and req.production and not at_work:
+            # Asked for in production; the CV only shows it in a project or the skills list.
+            matches.append(RequirementMatch(
+                requirement=req, status="partial", evidence=literal,
+                note="Only in a project or skills list, not in a job. The ad asks for production experience."))
+        elif literal:
+            matches.append(RequirementMatch(requirement=req, status="met", evidence=at_work or literal))
         elif related := _related_evidence(req.skill, retriever):
             matches.append(RequirementMatch(requirement=req, status="partial", evidence=related))
         else:
@@ -89,6 +113,6 @@ def build_report(reqs: JobRequirements, retriever: HybridRetriever, cv_years: in
         score = round(score * YEARS_PENALTY, 1)
     total_lines = reqs.lines_read + len(reqs.unread)
     coverage = round(reqs.lines_read / total_lines, 2) if total_lines else 1.0
-    v, why = verdict(score, matches, coverage, years_note)
+    v, why = verdict(score, matches, coverage, years_note, reqs, cv_years)
     return FitReport(title=reqs.title, score=score, matches=matches, gaps=gaps, years_note=years_note,
                      verdict=v, verdict_reason=why, coverage=coverage, unread=reqs.unread[:8])

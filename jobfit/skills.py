@@ -22,7 +22,10 @@ SKILLS: dict[str, list[str]] = {
     "scala": ["scala"],
     "php": ["php", "laravel"],
     "ruby": ["ruby", "rails"],
-    "go": ["golang", r"(?-i:Go)(?=\s*[,/).]|\s*$|\s+(?:and|or)\s)", r"(?<=in )(?-i:Go)\b"],
+    "go": ["golang", r"(?-i:Go)(?=\s*[,/).]|\s*$|\s+(?:and|or)\s)", r"(?<=in )(?-i:Go)\b",
+           r"(?-i:Go)(?=\s+(?:backend|services?|developer|engineer|code|microservices|programming))"],
+    "git": ["git", "version control"],
+    "data structures": ["data structures", "algorithms"],
     "django": ["django", "drf", "django rest framework"],
     "fastapi": ["fastapi"],
     "flask": ["flask"],
@@ -72,12 +75,15 @@ SKILLS: dict[str, list[str]] = {
     "machine learning": ["machine learning", "ml", "scikit-learn", "sklearn", "apprendimento automatico"],
     "sql": ["sql"],
     "etl": ["etl", "elt", "data pipeline", "data pipelines", "data-collection pipelines", "pipelines"],
-    "pandas": ["pandas"],
+    "pandas": ["pandas", "polars"],
+    "gradient boosting": ["xgboost", "lightgbm", "catboost", "boosted decision trees", "gradient boosting"],
+    "statistics": ["statistics", "statistical modelling", "statistical modeling", "a/b tests", "experimental design"],
     "numpy": ["numpy"],
     "rest api": ["restful", "rest api", "rest apis", "apis", "api"],
     "microservices": ["microservice", "microservices", "distributed systems"],
     "linux": ["linux", "bash", "shell"],
-    "testing": ["pytest", "unit tests", "testing", "test automation", "tests"],
+    "testing": ["pytest", "unit tests", "testing", "test automation", "tests", "automated tests",
+                "regression tests", "integration tests"],
     "english": ["english"],
     "italian": ["italian", "italiano"],
 }
@@ -85,7 +91,7 @@ SKILLS: dict[str, list[str]] = {
 # Phrases that are too generic to count as a skill on their own when they are
 # the only match (e.g. "api" in "an API-first company").
 WEAK_ALIASES = {"api", "apis", "ci", "cloud", "tests", "testing", "queues", "container",
-                "retrieval", "metrics", "logging", "prompts", "agent", "ml", "node", "s3",
+                "retrieval", "metrics", "logging", "prompts", "agent", "node", "evaluation", "evaluations", "s3",
                 "warehouses", "rails", "authentication", "authorization", "pipelines"}
 
 
@@ -134,6 +140,8 @@ RELATED: dict[str, list[str]] = {
     "airflow": ["celery"],
     "data warehouse": ["postgresql", "sql"],
     "mlops": ["machine learning", "ci/cd"],
+    "gradient boosting": ["machine learning"],
+    "git": ["ci/cd"],
     "angular": ["vue", "typescript"],
     "observability": ["celery"],
     "flask": ["django", "fastapi"],

@@ -48,7 +48,7 @@ def test_verdicts():
     assert java.verdict == "low" and "java" in java.verdict_reason.lower()
     py = JF.analyze(AD)
     assert py.verdict == "high"
-    vague = JF.analyze("Sales Lead\nRequirements:\n- Great at closing deals\n- Strong negotiation track record\n"
+    vague = JF.analyze("Sales Associate\nRequirements:\n- Great at closing deals\n- Strong negotiation track record\n"
                        "- Experience managing quotas\n- Python\n")
     assert vague.verdict == "unclear" and vague.unread
 
@@ -66,3 +66,21 @@ def test_italian_nice_to_have_and_year_ranges():
     assert must["python"] and not must["flask"] and it.min_years == 3
     en = JF.extractor.extract("Data Engineer\nRequirements\n- Minimum 3-5 years with ETL, Pandas and NumPy\n")
     assert en.min_years == 3 and {"etl", "pandas", "numpy"} <= en.skills()
+
+
+def test_project_only_proof_is_partial_when_production_is_asked():
+    r = JF.analyze("AI Engineer\nRequirements:\n- Shipped production LLM agents used by real users\n"
+                   "- Python and Docker\n- PostgreSQL\n")
+    llm = next(m for m in r.matches if m.requirement.skill == "llm")
+    assert llm.status == "partial" and "project" in llm.note
+
+
+def test_senior_titles_and_big_year_gaps_are_low():
+    assert JF.analyze("Senior Backend Engineer\nRequirements:\n- Python, Django, Docker\n").verdict == "low"
+    assert JF.analyze("Backend Engineer\nRequirements:\n- 6+ years with Python, Django and Docker\n").verdict == "low"
+
+
+def test_core_skill_from_the_title():
+    r = JF.analyze("Machine Learning Engineer\nRequirements:\n- 3+ years shipping ML models in production\n"
+                   "- Python and SQL\n- Docker\n")
+    assert r.verdict in ("medium", "low") and "core" in r.verdict_reason.lower() or r.verdict == "low"

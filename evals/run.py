@@ -91,7 +91,8 @@ def eval_real(jf: JobFit, ads: list[dict]) -> tuple[dict, list[dict]]:
     rows, exact, bad, unclear = [], 0, 0, 0
     for a in ads:
         r = jf.analyze(a["ad"], with_letter=False)
-        rows.append({"id": a["id"], "human": a["human"], "tool": r.verdict, "score": r.score})
+        rows.append({"id": a["id"], "round": a.get("round", ""), "human": a["human"], "tool": r.verdict,
+                     "score": r.score})
         if r.verdict == "unclear":
             unclear += 1
         elif r.verdict == a["human"]:

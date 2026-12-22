@@ -79,24 +79,44 @@ are the honest number. Fit labels ("good" / "poor") describe the CV in
 
 ## Real job ads: where it is wrong
 
-14 real postings (Ashby boards, 22 December 2026: ElevenLabs, Supabase, LangChain,
-Qonto, Camunda, n8n and others), each labelled high / medium / low fit by a person
-**before** running the tool. Requirement lines are in `evals/golden/jobs_real.jsonl`.
-Reported, not gated, and not tuned on.
+47 real postings from 22 December 2026 (Ashby and Greenhouse boards: ElevenLabs,
+Supabase, LangChain, Cohere, Mollie, GitLab, Adyen, Figma, Neo4j and others), each
+labelled high / medium / low fit for the CV by a person **before** the tool ran on
+it. Requirement lines are in `evals/golden/jobs_real.jsonl`.
 
-| | Value |
-| --- | --- |
-| Same verdict as the person | 21% (3 of 14) |
-| Said "unclear" instead of guessing | 29% (4 of 14) |
-| Off by one step (e.g. medium vs low) | 43% (6 of 14) |
-| Badly wrong: said high, person said low | 7% (1 of 14: Supabase AI Platform) |
+The method: fix on one batch, then measure on a **new batch the code has never
+seen**, once. Each row below is that first, untuned run.
 
-The first run on these ads, before this release, was worse in a way the golden
-set never showed: a Java job scored 100 (Java was not in the vocabulary, so the
-only requirement it saw was "cloud"), and a PostgreSQL DBA role scored 100 from two
-keywords. That led to the larger vocabulary, the "main language" blocker, the
-coverage measure and the `unclear` verdict. What is left: it is too optimistic on
-senior AI roles, because it cannot tell a project from years in production.
+| Batch (first run, before any fix for it) | Ads | Same verdict as the person | "Unclear" | Badly wrong (high vs low) |
+| --- | --- | --- | --- | --- |
+| Dev batch, first version | 14 | 3 (21%) | 4 | 1 |
+| Fresh batch 1, after senior / production rules | 13 | 8 (62%) | 2 | 1 |
+| Fresh batch 2, after the core-skill rule | 10 | 5 (50%) | 3 | 0 |
+| Fresh batch 3, after soft-skill and vocabulary fixes | 10 | 7 (70%) | 2 | 0 |
+
+All 47 with today's code (it has seen all of them, so this is optimistic):
+60% same verdict, 21% unclear, 2% badly wrong.
+
+What changed between batches, and why:
+
+- **A Java job scored 100** (dev batch): Java was not in the vocabulary. Larger
+  vocabulary, a "main language you don't use" blocker, and an `unclear` verdict when
+  too few requirement lines were understood.
+- **Too optimistic on senior AI roles** (dev batch): a side project counted like years
+  of work. Now a requirement asked "in production" / "shipped" / "N years" is only
+  `partial` when the proof is a project or the skills list, not a job; senior titles
+  and asks of 2+ years more than the CV are `low`.
+- **"Machine Learning Engineer" rated high** (batch 1): the skill in the job title
+  had no proof from a job. The title's skill is now the core: missing makes the
+  verdict `low`, project-only caps it at `medium`.
+- **Plain-language ads read as "unclear"** (batch 2): lines about communication or
+  teamwork were counted as unread requirements. They no longer count.
+
+What is left, honestly: about 1 in 5 ads gets "unclear", usually ads written in
+plain sentences rather than skill lists; and it judges React-for-Vue or similar
+near-misses one step too kindly. Many fresh ads were senior roles, which are easy
+to call "low", so the per-batch numbers flatter it a little. Use it as a fast first
+filter with reasons, not as the decision.
 
 ## What does not work yet
 

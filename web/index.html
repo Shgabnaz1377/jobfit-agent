@@ -127,12 +127,12 @@
 
   <section id="honest" class="honest">
     <h2>Where it fails (measured)</h2>
-    <p class="small">14 real job ads from December 2026, each labelled by a person <em>before</em> running the tool. Not tuned to agree: this is how it actually behaves.</p>
+    <p class="small">47 real job ads from December 2026, each labelled by a person <em>before</em> the tool saw it. Fixed on one batch, then measured once on a batch it had never seen: 21% → 62% → 50% → 70% same verdict, and no “badly wrong” in the last two batches.</p>
     <div class="stats" id="real-stats"></div>
     <ul class="fails">
-      <li><b>Too optimistic on senior AI roles.</b> It sees “agents, evals, MCP” in the CV and says high fit, but it cannot tell a side project from years of production.</li>
-      <li><b>Only knows its vocabulary.</b> “Sales engineering”, “post-mortems”, “GPU training” in plain words are often unread lines, so it says “unclear” rather than guess.</li>
-      <li><b>Not a recruiter.</b> It does not weigh seniority, domain or company. Use it to find proof and gaps fast, then decide yourself.</li>
+      <li><b>Fixed: side projects counted as years of work.</b> When an ad asks for something “in production”, proof from a project now counts only half, and senior titles are rated low for a 3-year CV.</li>
+      <li><b>Still: 1 ad in 5 is “unclear”.</b> Ads written in plain sentences instead of skill lists. It says so and shows the lines it could not read, rather than guess.</li>
+      <li><b>Still: a bit kind on near-misses.</b> React asked, Vue in the CV counts as partial, which can lift a medium fit to high. Read the evidence before you apply.</li>
     </ul>
   </section>
 

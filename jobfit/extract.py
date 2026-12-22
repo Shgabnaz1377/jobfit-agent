@@ -22,7 +22,8 @@ from .skills import SKILLS, find_skills
 NICE_MARKERS = re.compile(
     r"nice[ -]to[ -]have|bonus|a plus|is a plus|preferred|nice-to-haves|good to have|plus:|"
     r"preferenzial|gradit|apprezzat|costituisce titolo|è un plus|un plus|opzional|facoltativ|"
-    r"souhaité|un atout|von vorteil|wünschenswert",
+    r"souhaité|un atout|von vorteil|wünschenswert|not required|helpful|even better|beneficial|"
+    r"not mandatory|ideally|desirable",
     re.IGNORECASE,
 )
 REQ_HEADING = re.compile(
@@ -31,14 +32,29 @@ REQ_HEADING = re.compile(
     r"competenze|chi cerchiamo|il candidato ideale|profil recherché|anforderungen",
     re.IGNORECASE,
 )
+# Lines about character and teamwork matter, but no CV bullet can prove them, so they
+# do not count as requirement lines the extractor failed to read.
+SOFT = re.compile(
+    r"communicat|collaborat|team ?player|teamwork|english|italian|french|german|curios|willing|eager|"
+    r"ownership|proactive|problem[- ]solv|autonom|independent|ambigu|passion|humble|kind\b|async|"
+    r"time ?zones|mindset|attention to detail|care (about|that)|enjoy|motivat|listening",
+    re.IGNORECASE,
+)
 REQ_WORDS = re.compile(
     r"experience|years|knowledge|familiar|proficien|strong|expert|hands-on|background|"
     r"ability|comfortable|understanding|track record|degree|fluent|esperienza|conoscenz|"
     r"anni|capacità|padronanza|laurea",
     re.IGNORECASE,
 )
+PRODUCTION = re.compile(
+    r"in production|production[- ](grade|ready|systems?|software|models?|ml|agents?)|shipped|"
+    r"operat(ed|ing)|deploy(ed|ing) and (maintain|operat)|expertise in|expert |deep (knowledge|expertise)|"
+    r"\d+\s*\+?\)?\s*(years|anni)|track record|in produzione",
+    re.IGNORECASE,
+)
+SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|principal|head of|expert)\b", re.IGNORECASE)
 YEARS = re.compile(
-    r"(\d{1,2})(?:\s*(?:-|–|to|a)\s*\d{1,2})?\s*\+?\s*(?:years|yrs|anni|ans|jahre)", re.IGNORECASE)
+    r"\(?(\d{1,2})(?:\s*(?:-|–|to|a)\s*\d{1,2})?\s*\+?\)?\s*(?:years|yrs|anni|ans|jahre)", re.IGNORECASE)
 
 
 class Extractor(Protocol):
@@ -91,20 +107,31 @@ class RuleExtractor:
             if is_req_line and len(stripped.split()) >= 3:
                 if skills_here or YEARS.search(stripped):
                     lines_read += 1
-                elif not optional:
+                elif not optional and not SOFT.search(stripped):
                     unread.append(stripped[:160])
+            if PRODUCTION.search(stripped):
+                # "shipped production LLM agent systems": weak aliases count for depth.
+                for skill in find_skills(stripped):
+                    if skill in found:
+                        found[skill].production = True
             for skill in skills_here:
                 opt = optional or skill in optional_inside
                 if skill in found:
                     # Seen as a must-have anywhere -> stays a must-have.
                     if not opt:
                         found[skill].must_have = True
+                        found[skill].production |= bool(PRODUCTION.search(stripped))
                     continue
-                found[skill] = Requirement(skill=skill, must_have=not opt, quote=stripped[:200])
-        years = [int(y) for y in YEARS.findall(ad)]
+                found[skill] = Requirement(skill=skill, must_have=not opt, quote=stripped[:200],
+                                           production=bool(PRODUCTION.search(stripped)))
+        # The headline number is the largest one ("5+ years, including 3 at senior level" -> 5);
+        # a range counts by its lower bound ("3-5 years" -> 3).
+        years = [int(y) for y in YEARS.findall(ad) if int(y) <= 15]
         return JobRequirements(
             title=title,
-            min_years=min(years) if years else None,
+            min_years=max(years) if years else None,
+            senior=bool(SENIOR.search(title)),
+            core=[sk for sk in find_skills(title) if sk in found],
             requirements=list(found.values()),
             unread=unread,
             lines_read=lines_read,
