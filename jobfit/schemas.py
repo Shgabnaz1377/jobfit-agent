@@ -34,6 +34,8 @@ class JobRequirements(BaseModel):
     lines_read: int = 0
     senior: bool = Field(default=False, description="Title says senior, staff, lead or principal.")
     core: list[str] = Field(default_factory=list, description="Skills named in the job title: the heart of the role.")
+    tool_lines: list[list[str]] = Field(default_factory=list,
+                                        description="Named technologies per must-have line (open vocabulary).")
     max_years: float | None = Field(default=None, description="Entry-level ceiling: 'up to 18 months' -> 1.5.")
     languages: list[str] = Field(default_factory=list, description="Human languages the ad requires, e.g. 'german'.")
 
@@ -74,3 +76,5 @@ class FitReport(BaseModel):
     coverage: float = Field(default=1.0, ge=0, le=1,
                             description="Share of requirement lines the extractor understood.")
     unread: list[str] = Field(default_factory=list)
+    unknown_tools: list[str] = Field(default_factory=list,
+                                     description="Must-have lines whose named tools the CV never mentions.")

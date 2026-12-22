@@ -49,6 +49,7 @@ def score_fit(ad: str, jobfit: JobFit | None = None) -> dict[str, Any]:
         "score": report.score,
         "verdict": report.verdict,
         "verdict_reason": report.verdict_reason,
+        "tools_cv_never_mentions": report.unknown_tools,
         "coverage": report.coverage,
         "gaps": report.gaps,
         "years_note": report.years_note,

@@ -16,6 +16,7 @@ from .extract import HUMAN_LANGUAGES
 from .retrieve import HybridRetriever
 from .schemas import FitReport, JobRequirements, RequirementMatch
 from .skills import RELATED, find_skills
+from .terms import TermIndex
 
 YEARS_PENALTY = 0.7
 # A must-have in one of these that the CV lacks is a hard blocker: nobody is hired
@@ -166,5 +167,10 @@ def build_report(reqs: JobRequirements, retriever: HybridRetriever, cv_years: in
     cv_text = " ".join(c.text for c in retriever.chunks).lower()
     cv_languages = {lang for lang in HUMAN_LANGUAGES if re.search(rf"\b{lang}\b", cv_text)}
     v, why = verdict(score, matches, coverage, years_note, reqs, cv_years, cv_languages)
+    index = TermIndex(cv_text)
+    unknown = [", ".join(line) for line in reqs.tool_lines if all(index.status(t) == "missing" for t in line)]
+    # Shown to the person, but it does not change the verdict: on a fresh batch (batch 8) it fixed
+    # nothing and broke one ad, so it stays an explanation, not a rule.
     return FitReport(title=reqs.title, score=score, matches=matches, gaps=gaps, years_note=years_note,
-                     verdict=v, verdict_reason=why, coverage=coverage, unread=reqs.unread[:8])
+                     verdict=v, verdict_reason=why, coverage=coverage, unread=reqs.unread[:8],
+                     unknown_tools=unknown[:8])

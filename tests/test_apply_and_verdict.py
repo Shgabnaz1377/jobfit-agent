@@ -124,3 +124,16 @@ def test_years_in_a_tool_the_cv_lacks_is_low():
           "- PostgreSQL\n- REST APIs\n")
     r = _verdict(ad)
     assert r.verdict == "low" and "4+ years" in r.verdict_reason
+
+
+def test_open_vocabulary_names_tools_without_a_skill_list():
+    from jobfit.terms import TermIndex, named_terms
+
+    assert {"buildkite"} <= named_terms("- CI/CD pipelines, preferably Buildkite")
+    assert "kubernetes" in named_terms("Experience with k8s and Helm")  # alias from GitHub topics
+    assert not named_terms("- Strong communication skills in English, based in London")
+    idx = TermIndex("Docker, PostgreSQL, Python")
+    assert idx.status("docker") == "met" and idx.status("bazel") == "missing"
+    r = _verdict("Infra Engineer\nRequirements:\n- Python\n- Docker\n- PostgreSQL\n- Bazel rules and Buildkite\n"
+                 "- Salesforce and Marketo\n")
+    assert any("bazel" in t or "starlark" in t for t in r.unknown_tools)

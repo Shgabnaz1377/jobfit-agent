@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from .llm import LLMClient
 from .schemas import JobRequirements, Requirement
 from .skills import SKILLS, find_skills
+from .terms import named_terms
 
 NICE_MARKERS = re.compile(
     r"nice[ -]to[ -]have|bonus|a plus|is a plus|preferred|nice-to-haves|good to have|plus:|"
@@ -104,6 +105,7 @@ class RuleExtractor:
         ad = _numbers_as_digits(ad)
         found: dict[str, Requirement] = {}
         languages: list[str] = []
+        tool_lines: list[list[str]] = []
         group = 0
         in_nice_block = False
         title = _title(ad)
@@ -133,6 +135,8 @@ class RuleExtractor:
             optional_inside = {sk for part in re.findall(r"\(([^)]*)\)", stripped)
                                if NICE_MARKERS.search(part) for sk in find_skills(part, include_weak=False)}
             skills_here = find_skills(stripped, include_weak=False)
+            if not optional and (named := named_terms(stripped) - {lang for lang in HUMAN_LANGUAGES}):
+                tool_lines.append(sorted(named))
             if not optional and LANG_REQUIRED.search(stripped):
                 languages += [lang for lang in HUMAN_LANGUAGES
                               if re.search(rf"\b{lang}\b", stripped, re.IGNORECASE) and lang not in languages]
@@ -185,6 +189,7 @@ class RuleExtractor:
             unread=unread,
             lines_read=lines_read,
             languages=languages,
+            tool_lines=tool_lines,
             max_years=min(ceilings) if ceilings else None,
         )
 

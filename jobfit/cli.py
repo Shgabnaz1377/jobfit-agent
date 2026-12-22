@@ -42,13 +42,15 @@ def main(argv: list[str] | None = None) -> int:
 
         ad = sys.stdin.read() if args.ad == "-" else Path(args.ad).read_text(encoding="utf-8")
         report = JobFit(use_llm=False if args.offline else None).analyze(ad)
-        print(f"{report.title}\nFit score: {report.score}/100")
+        print(f"{report.title}\nFit score: {report.score}/100  verdict: {report.verdict} ({report.verdict_reason})")
         for m in report.matches:
             flag = {"met": "✓", "partial": "~", "missing": "✗"}[m.status]
             req = "must" if m.requirement.must_have else "nice"
             print(f"  {flag} {m.requirement.skill:<18} ({req})")
         if report.years_note:
             print("Note:", report.years_note)
+        if report.unknown_tools:
+            print("CV never mentions:", "; ".join(report.unknown_tools))
         print("\n" + report.letter)
     else:
         from .agent import run_agent

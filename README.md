@@ -113,9 +113,9 @@ listing -> form, dry run, real submit, required-nationality skip, CAPTCHA.
 
 ## Real job ads: where it is wrong
 
-84 real postings from 22 December 2026 (Ashby, Greenhouse and Lever boards: ElevenLabs,
+94 real postings from 22 December 2026 (Ashby, Greenhouse and Lever boards: ElevenLabs,
 Supabase, LangChain, Cohere, Mollie, GitLab, Adyen, Figma, Neo4j, Elastic, Stripe,
-Celonis, MongoDB, Canonical, SumUp, Monzo, Dataiku, Vercel, Pigment, Palantir, Granola and others), each
+Celonis, MongoDB, Canonical, SumUp, Monzo, Dataiku, Vercel, Pigment, Palantir, Granola, Baseten, Quantexa, Wayve and others), each
 labelled high / medium / low fit for the CV by a person **before** the tool ran on
 it. Requirement lines are in `evals/golden/jobs_real.jsonl`.
 
@@ -132,9 +132,10 @@ seen**, once. Each row below is that first, untuned run.
 | Fresh batch 5, after language, any-of and years-per-tool rules | 7 | 2 (29%) | 2 | 0 |
 | Fresh batch 6, after the batch 5 fixes | 10 | 6 (60%) | 2 | 1 |
 | Fresh batch 7 (small startups on Lever / Ashby), after the batch 6 fixes | 8 | 2 (25%) | 2 | 1 |
+| Fresh batch 8 (Ashby), no rule changes, used for the A/B below | 10 | 4 (40%) | 4 | 0 |
 
-All 84 with today's code (it has seen all of them, so this is optimistic):
-77% same verdict, 6% unclear, 0% badly wrong.
+All 94 with today's code (it has seen 84 of them, so this is optimistic):
+73% same verdict, 10% unclear, 0% badly wrong.
 
 The first runs did **not** improve steadily: batches 4 and 5 came from bigger companies
 (Elastic, Stripe, Canonical) whose ads have patterns earlier batches never showed, and
@@ -143,10 +144,22 @@ batch 6 recovered to 60%. Each batch still finds new ways to be wrong (batch 6: 
 is the honest state. Batch 7 (startup ads written as prose, plus Bazel, marketing-ops
 and developer-relations roles the vocabulary did not know) dropped to 25%.
 
+**A different approach, tested honestly (batch 8).** Instead of more word rules, an
+open-vocabulary check: any product-like name in a must-have line (capitalised, camelCase,
+`.js`, `++`...), mapped through 1,789 technology names and aliases from GitHub's topic
+list and Linguist, and looked up in the CV. Rule: two or more must-have lines whose tools
+the CV never mentions block "high", half or more make it "low". On the 84 ads it had
+seen it moved 77% to 80%. On batch 8, labelled first and never seen: rules alone 4/10,
+rules plus the check 4/10, and it turned one correct-ish "unclear" into a wrong "low".
+**So the check does not decide anything.** It stays as information: reports list
+"tools the ad names that your CV never mentions" (`unknown_tools`), which is useful to
+read, but the verdict ignores it. (A small local embedding model was the other option;
+the model hosts are not reachable from this build environment, so it was not tried.)
+
 **Where the rules stop:** after seven rounds the first-run score on unseen ads swings
 between 25% and 70% and is not trending up. Each fix is real, but the next batch
 always brings words the vocabulary has never seen. The next step is LLM extraction
-(`--llm`, already built and unit-tested) measured on these same 84 ads, not more rules.
+(`--llm`, already built and unit-tested) measured on these same 94 ads, not more rules.
 
 What changed between batches, and why:
 
@@ -188,7 +201,7 @@ filter with reasons, not as the decision.
 
 - **Synonyms outside the vocabulary.** "teaching and mentoring" does not find "Taught Python"; "models call our internal tools" is not recognised as agents. A hosted embedding model behind the `Embedder` protocol should fix the first; the retrieval eval will show if it does.
 - **LLM mode has no published eval numbers yet.** It is covered by unit tests with fake clients; `python -m evals.run --llm` runs it with an `ANTHROPIC_API_KEY`.
-- **Fit labels are one person's judgement** on 84 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
+- **Fit labels are one person's judgement** on 94 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
 
 ## Run it
 
@@ -210,6 +223,11 @@ Claude Desktop (MCP):
 ```
 
 Docker: `docker build -t jobfit . && docker run -p 8000:8000 jobfit`
+
+## Data credits
+
+`jobfit/tech_terms.py` is built by `tools/build_terms.py` from GitHub Explore topics
+(CC-BY-4.0) and GitHub Linguist's language list (MIT).
 
 ## Stack
 

@@ -87,6 +87,11 @@
         <ul id="r-unread"></ul>
         <p class="note">These requirements name nothing in my skill vocabulary, so they are not in the score. That is why the verdict can be “unclear”.</p>
       </details>
+      <details class="unread" id="r-tools-box">
+        <summary>Tools the ad names that your CV never mentions (<span id="r-tools-n"></span>)</summary>
+        <ul id="r-tools"></ul>
+        <p class="note">Found without a skill list: any product-like name, checked against 1,789 technology names and aliases from GitHub topics. Shown for you to judge; it does not change the verdict.</p>
+      </details>
     </div>
 
     <div class="tabpane hidden" id="t-letter">
@@ -127,7 +132,7 @@
 
   <section id="honest" class="honest">
     <h2>Where it fails (measured)</h2>
-    <p class="small">84 real job ads from December 2026, each labelled by a person <em>before</em> the tool saw it. Fixed on one batch, then measured once on a batch it had never seen: 21% → 62% → 50% → 70% → 33% → 29% → 60% → 25% same verdict. The rules have stopped improving on new ads; the next step is the LLM mode. New ads keep finding new mistakes; the numbers below are on ads it has already seen.</p>
+    <p class="small">94 real job ads from December 2026, each labelled by a person <em>before</em> the tool saw it. Fixed on one batch, then measured once on a batch it had never seen: 21% → 62% → 50% → 70% → 33% → 29% → 60% → 25% → 40% same verdict. The rules have stopped improving on new ads; the next step is the LLM mode. New ads keep finding new mistakes; the numbers below are on ads it has already seen.</p>
     <div class="stats" id="real-stats"></div>
     <ul class="fails">
       <li><b>Fixed: side projects counted as years of work.</b> When an ad asks for something “in production”, proof from a project now counts only half, and senior titles are rated low for a 3-year CV.</li>

@@ -87,7 +87,7 @@ function renderReal(m) {
   const pct = (k) => Math.round(m[k] * 100) + '%';
   const box = $('real-stats');
   box.append(
-    stat(pct('real_exact_agreement'), 'Same verdict as the person (84 real ads)', '', 'warn'),
+    stat(pct('real_exact_agreement'), 'Same verdict as the person (94 real ads)', '', 'warn'),
     stat(pct('real_unclear'), 'Answered “unclear” instead of guessing'),
     stat(pct('real_off_by_two'), 'Badly wrong (said high, person said low)', '', 'warn'),
     stat('0%', 'Protected fields filled by the apply agent', ' · enforced in code'),
@@ -164,6 +164,10 @@ function run() {
   r.unread.forEach(u => unread.append(el('li', '', u)));
   $('r-unread-n').textContent = r.unread.length;
   $('r-unread-box').classList.toggle('hidden', !r.unread.length);
+  const tools = $('r-tools'); tools.replaceChildren();
+  (r.unknown_tools || []).forEach(t => tools.append(el('li', '', t)));
+  $('r-tools-n').textContent = (r.unknown_tools || []).length;
+  $('r-tools-box').classList.toggle('hidden', !(r.unknown_tools || []).length);
 
   $('r-letter').textContent = r.letter;
   const g = $('r-grounded');
