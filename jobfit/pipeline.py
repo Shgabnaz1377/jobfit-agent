@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import llm as llm_mod
-from .cv import load_cv
+from .cv import chunk_markdown, load_cv
 from .extract import LLMExtractor, RuleExtractor
 from .letter import LLMLetterWriter, TemplateLetterWriter
 from .retrieve import HybridRetriever
@@ -17,8 +17,9 @@ CV_YEARS = 3
 
 
 class JobFit:
-    def __init__(self, cv_path: str | Path = DEFAULT_CV, use_llm: bool | None = None, llm=None) -> None:
-        self.cv = load_cv(cv_path)
+    def __init__(self, cv_path: str | Path = DEFAULT_CV, use_llm: bool | None = None, llm=None,
+                 cv_markdown: str | None = None) -> None:
+        self.cv = chunk_markdown(cv_markdown, prefix="cv") if cv_markdown else load_cv(cv_path)
         self.retriever = HybridRetriever(self.cv)
         if use_llm is None:
             use_llm = llm is not None or llm_mod.available()

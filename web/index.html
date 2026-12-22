@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JobFit Agent · live demo</title>
+<meta name="description" content="Paste a job ad and a CV. A Python AI agent, running in your browser through WebAssembly, finds the evidence, scores the fit and drafts a letter that never over-claims.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <nav>
+    <span class="brand">JobFit<span>Agent</span></span>
+    <span class="navlinks">
+      <a href="#how">How it works</a>
+      <a href="#evals">Evals</a>
+      <a href="https://github.com/Shgabnaz1377/jobfit-agent">GitHub</a>
+    </span>
+  </nav>
+  <h1>Does this CV fit this job?<br><em>Ask an agent that has to show proof.</em></h1>
+  <p class="lead">Paste any job ad. The agent extracts what the role needs, searches the CV for evidence with hybrid retrieval, scores the fit, and drafts a cover letter that is <strong>blocked from claiming anything the CV cannot prove</strong>.</p>
+  <p class="runtime" id="runtime"><span class="dot"></span><span id="runtime-text">Loading Python into your browser…</span></p>
+</header>
+
+<main>
+  <section class="workbench">
+    <div class="pane">
+      <div class="pane-head">
+        <label for="ad">1 · Job ad</label>
+        <div class="chips" id="samples"></div>
+      </div>
+      <textarea id="ad" spellcheck="false" placeholder="Paste a job ad here, or pick a sample above"></textarea>
+    </div>
+    <div class="pane">
+      <div class="pane-head">
+        <label for="cv">2 · CV <small>(Markdown; one bullet = one piece of evidence)</small></label>
+        <button class="link" id="reset-cv" type="button">Reset to Shabnaz's CV</button>
+      </div>
+      <textarea id="cv" spellcheck="false"></textarea>
+    </div>
+  </section>
+  <div class="go-row">
+    <button id="go" class="go" type="button" disabled>Analyse fit</button>
+    <span class="privacy">Runs 100% in this tab. Nothing is uploaded.</span>
+  </div>
+
+  <section id="result" class="result hidden" aria-live="polite">
+    <div class="summary">
+      <div class="gauge">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" class="track"/>
+          <circle cx="60" cy="60" r="52" class="bar" id="gauge-bar"/>
+        </svg>
+        <div class="gauge-num"><span id="score">0</span><small>/100</small></div>
+      </div>
+      <div class="summary-text">
+        <h2 id="r-title"></h2>
+        <p id="r-verdict" class="verdict"></p>
+        <p id="r-years" class="years"></p>
+        <div class="counts" id="r-counts"></div>
+        <p class="meta" id="r-meta"></p>
+      </div>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Requirement by requirement</h3>
+        <ul class="reqs" id="r-reqs"></ul>
+      </div>
+      <div>
+        <h3>Draft letter <span class="badge" id="r-grounded"></span></h3>
+        <pre class="letter" id="r-letter"></pre>
+        <button class="link" id="copy" type="button">Copy letter</button>
+        <p class="note">Every skill the letter names is checked against the CV. A sentence that claims a missing skill is rejected; an honest "I have not worked with X yet" is allowed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="how">
+    <h2>How it works</h2>
+    <ol class="flow">
+      <li><b>Extract</b><span>Requirements from the ad, split into must-have and nice-to-have. Rules offline, or Claude + Pydantic validation.</span></li>
+      <li><b>Retrieve</b><span>BM25 + vector search over CV bullets, with section headings indexed and skill aliases expanded.</span></li>
+      <li><b>Match</b><span>Met when a bullet names the skill, partial when it names a related one, missing otherwise.</span></li>
+      <li><b>Write</b><span>Letter from the strongest evidence, gaps stated honestly.</span></li>
+      <li><b>Guard</b><span>Grounding check blocks any claim the CV cannot back up.</span></li>
+    </ol>
+    <p class="small">Same Python package as the API, CLI, agent and MCP server, loaded here into <a href="https://pyodide.org">Pyodide</a> (CPython compiled to WebAssembly).</p>
+  </section>
+
+  <section id="evals" class="evals">
+    <h2>Measured, not guessed</h2>
+    <p class="small">Every push runs this golden set in CI. The build fails if a gate drops. These are the numbers from the last run.</p>
+    <div class="stats" id="stats"></div>
+  </section>
+</main>
+<footer>
+  Built by <a href="https://www.shabnazghaffari.com">Shabnaz Ghaffari</a> · Python, NumPy, Pydantic, FastAPI, Anthropic SDK, MCP · <a href="https://github.com/Shgabnaz1377/jobfit-agent">Source</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

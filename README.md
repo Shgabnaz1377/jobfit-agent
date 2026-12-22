@@ -1,5 +1,7 @@
 # JobFit Agent
 
+**[Live demo](https://shgabnaz1377.github.io/jobfit-agent/)**: paste any job ad and any CV; the real Python package runs in your browser through WebAssembly (Pyodide), nothing is uploaded.
+
 An LLM agent that reads a job ad, finds evidence in a CV with hybrid retrieval,
 scores the fit, and drafts a cover letter that **only claims what the CV can prove**.
 Built eval-first: every change runs against a golden set in CI, and the build
@@ -39,6 +41,7 @@ flowchart LR
 | Agent | `jobfit/agent.py` | Tool-use loop on the Anthropic Messages API with a hard step budget. Tools can read and draft; nothing can send or submit. |
 | MCP | `jobfit/mcp_server.py` | The same three tools (`search_cv`, `score_fit`, `draft_letter`) over the Model Context Protocol, for Claude Desktop. |
 | API + UI | `jobfit/api.py` | FastAPI `POST /api/analyze` and a one-page UI at `/`. |
+| Browser demo | `jobfit/web.py`, `web/` | The same package loaded into Pyodide; `web/build.py` assembles the static site and CI deploys it to GitHub Pages with the latest eval numbers. |
 | Tracing | `jobfit/llm.py` | Every model call logs tag, model, tokens and latency to `traces/llm.jsonl`. |
 
 ## Evals
