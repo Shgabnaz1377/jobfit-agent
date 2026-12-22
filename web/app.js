@@ -2,14 +2,15 @@
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 let py = null, analyze = null, defaultCv = '';
+const ASSET_VERSION = '';
 
 async function boot() {
   const t0 = performance.now();
   const [manifest, samples, cv, evals] = await Promise.all([
-    fetch('manifest.json').then(r => r.json()),
-    fetch('samples.json').then(r => r.json()),
-    fetch('cv.md').then(r => r.text()),
-    fetch('evals.json').then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('manifest.json' + ASSET_VERSION).then(r => r.json()),
+    fetch('samples.json' + ASSET_VERSION).then(r => r.json()),
+    fetch('cv.md' + ASSET_VERSION).then(r => r.text()),
+    fetch('evals.json' + ASSET_VERSION).then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
   defaultCv = cv; $('cv').value = cv;
   renderSamples(samples);
@@ -19,7 +20,7 @@ async function boot() {
   await py.loadPackage(['numpy', 'pydantic']);
   py.FS.mkdirTree('/home/pyodide/jobfit');
   for (const path of manifest) {
-    const src = await fetch('py/' + path).then(r => r.text());
+    const src = await fetch('py/' + path + ASSET_VERSION).then(r => r.text());
     py.FS.writeFile('/home/pyodide/' + path, src);
   }
   py.runPython('import sys; sys.path.insert(0, "/home/pyodide")');

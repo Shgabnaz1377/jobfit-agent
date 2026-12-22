@@ -32,4 +32,11 @@ samples += [{"label": label, "ad": jobs[jid]["ad"]} for jid, label in labels.ite
 results = ROOT / "evals" / "results" / "offline.json"
 if results.exists():
     shutil.copy(results, OUT / "evals.json")
+# Cache-busting: GitHub Pages caches for 10 minutes, so stamp assets with a content hash.
+import hashlib
+stamp = hashlib.sha1(b"".join(p.read_bytes() for p in sorted(OUT.rglob("*")) if p.is_file())).hexdigest()[:10]
+index = OUT / "index.html"
+index.write_text(index.read_text().replace('src="app.js"', f'src="app.js?v={stamp}"').replace('href="style.css"', f'href="style.css?v={stamp}"'))
+app = OUT / "app.js"
+app.write_text(app.read_text().replace("const ASSET_VERSION = '';", f"const ASSET_VERSION = '?v={stamp}';"))
 print(f"built {OUT} with {len(files)} python files")
