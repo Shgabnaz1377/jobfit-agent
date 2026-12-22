@@ -116,6 +116,9 @@ def _flow(args) -> int:
         print(f"{r.status:9} {r.company:<14} {r.title[:50]:<50} {r.reason}")
         for n in r.needs_you:
             print(f"          needs you: {n}")
+        for d in r.decisions:
+            if d["action"] == "ask" and d["value"]:
+                print(f"          draft for '{d['label'][:50]}': {d['value'][:120]}...")
     print(f"log: {log}")
     return 0
 

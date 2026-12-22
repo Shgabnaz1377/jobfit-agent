@@ -137,3 +137,19 @@ def test_open_vocabulary_names_tools_without_a_skill_list():
     r = _verdict("Infra Engineer\nRequirements:\n- Python\n- Docker\n- PostgreSQL\n- Bazel rules and Buildkite\n"
                  "- Salesforce and Marketo\n")
     assert any("bazel" in t or "starlark" in t for t in r.unknown_tools)
+
+
+def test_open_questions_get_a_cv_draft_never_sent_and_own_answers_are_used():
+    from jobfit.apply import ApplyAgent, FormField, Profile
+    from jobfit.pipeline import JobFit
+
+    jf = JobFit(use_llm=False)
+    agent = ApplyAgent(jf, Profile(full_name="Ada Lovelace", answers={"US person": "No"}))
+    rep = jf.analyze("Backend Engineer\nRequirements:\n- Python\n- Django\n- PostgreSQL\n")
+    d = agent.decide(FormField(id="q", label="Tell us about an AI feature you shipped to production",
+                               type="textarea", required=True), rep)
+    assert d.action == "ask" and d.value and d.source.startswith("draft from CV lines")
+    us = agent.decide(FormField(id="u", label="Are you a US person?", type="select", options=["Yes", "No"]), rep)
+    assert us.action == "fill" and us.value == "No"
+    nat = Profile(full_name="A B", answers={"nationality": "X"})
+    assert ApplyAgent(jf, nat).decide(FormField(id="n", label="Nationality"), rep).action == "refuse"

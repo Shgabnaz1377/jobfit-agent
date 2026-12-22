@@ -69,6 +69,9 @@ class Profile(BaseModel):
     country: str = ""
     current_company: str = ""
     years: dict[str, float] = Field(default_factory=dict, description="Years per skill; total under 'total'.")
+    answers: dict[str, str] = Field(default_factory=dict,
+                                    description="Your own answers: regex on the question -> answer, "
+                                                "e.g. {'US person': 'No', 'like to be based': 'Remote from Italy'}.")
     cv_file: str = "CV.pdf"
 
 
@@ -158,6 +161,11 @@ class ApplyAgent:
                                    "you decide whether to answer.")
         if f.type == "captcha" or HUMAN_ONLY.search(f.label):
             return Decision(**base, action="ask", reason="Only a person can do this step.")
+        for pattern, answer in self.profile.answers.items():
+            if re.search(pattern, f.label, re.IGNORECASE):
+                chosen = _pick(answer, f.options)
+                if chosen is not None:
+                    return Decision(**base, action="fill", value=chosen, source=f"profile: your answer for '{pattern}'")
         if f.type == "file":
             if re.search(r"cv|resume|curriculum", f.label, re.IGNORECASE):
                 return Decision(**base, action="attach", value=self.profile.cv_file, source="profile: cv_file")
@@ -173,7 +181,22 @@ class ApplyAgent:
             return hit
         if YES_NO_Q.search(f.label) and (skills := find_skills(f.label, include_weak=False)):
             return self._has_skill(f, base, next(iter(skills)))
+        if f.type == "textarea" or len(f.label.split()) >= 7:
+            return self._draft(f, base)
         return Decision(**base, action="ask", reason="Question not covered by the profile or the CV.")
+
+    def _draft(self, f: FormField, base: dict) -> Decision:
+        """Open questions are never sent on their own. A draft built only from CV lines goes
+        into the log, so the person edits instead of starting from a blank box."""
+        sections = {c.id: c.section for c in self.jf.cv}
+        hits = [e for e in self.jf.retriever.search(f.label, k=6, expand=True)
+                if section_rank(sections.get(e.chunk_id, "")) <= 1 and len(e.text) > 40][:2]
+        if not hits:
+            return Decision(**base, action="ask", reason="Open question, and no CV line fits it. Write it yourself.")
+        draft = " ".join(re.sub(r"^[-*•]\s*", "", e.text.strip()).rstrip(".") + "." for e in hits)
+        return Decision(**base, action="ask", value=draft,
+                        source="draft from CV lines " + ", ".join(e.chunk_id for e in hits),
+                        reason="Open question: a draft from your CV is ready. Review it before it is sent.")
 
     def _profile(self, f: FormField, base: dict) -> Decision | None:
         p = self.profile

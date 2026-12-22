@@ -98,10 +98,11 @@ jobfit run --limit 5 --submit        # submit the ones where every required fiel
 | Form **requires** nationality, birth date, gender... | Skips the whole job, logs why |
 | CAPTCHA, login, e-mailed code | Stops, reports "needs you" with the link |
 | Anything required still open | Does not submit, even with `--submit` |
-
 | Searchable dropdowns (Greenhouse, Ashby) | Types the answer and picks a real option; no match -> "needs you" |
 | Optional extra consent (talent pool, demographics, marketing) | Left unticked; the privacy consent for the application itself is given |
 | Company already applied to | Skipped: reads JobFit's log plus any history files you list (`history` in the config: CSV, `date\|Company\|status` lines, or names) |
+| A long open question ("tell us about an ML feature you shipped") | Never sent. A draft made only from your CV's work and project lines is saved in the log for you to edit |
+| A question only you can answer ("are you a US person?") | Add it once to `profile.answers` (pattern -> answer); it is used every time after that. Protected questions are still refused |
 
 Checked on four real forms (Elastic, Monzo on Greenhouse; Pigment on Lever; Photoroom on
 Ashby), reading fields only. Elastic was skipped because a required question asks for
