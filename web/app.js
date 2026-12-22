@@ -26,7 +26,8 @@ async function boot() {
   analyze = py.pyimport('jobfit.web').analyze_json;
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   $('runtime').classList.add('ready');
-  $('runtime-text').textContent = `Python ${py.version} running in your browser (WebAssembly), ready in ${secs}s`;
+  const pyver = py.runPython('import sys; sys.version.split()[0]');
+  $('runtime-text').textContent = `Python ${pyver} running in your browser via WebAssembly · ready in ${secs}s`;
   $('go').disabled = false;
 }
 
@@ -87,7 +88,7 @@ function run() {
   const bar = $('gauge-bar');
   bar.style.stroke = color;
   bar.style.strokeDashoffset = 326.7;
-  requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.strokeDashoffset = 326.7 * (1 - r.score / 100); }));
+  setTimeout(() => { bar.style.strokeDashoffset = 326.7 * (1 - r.score / 100); }, 30);
   countUp($('score'), score);
 
   $('r-verdict').textContent = score >= 75 ? 'Strong fit: apply, and lead with the evidence below.'
@@ -131,6 +132,7 @@ function countUp(node, to) {
   const start = performance.now();
   const step = (t) => { const k = Math.min((t - start) / 900, 1); node.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
+  setTimeout(() => { node.textContent = to; }, 1000); // background tabs pause animation frames
 }
 
 $('go').addEventListener('click', run);

@@ -9,6 +9,7 @@ If the ad asks for more years than the CV has, the score is multiplied by 0.7.
 
 from __future__ import annotations
 
+from .cv import section_rank
 from .retrieve import HybridRetriever
 from .schemas import FitReport, JobRequirements, RequirementMatch
 from .skills import RELATED, find_skills
@@ -21,6 +22,9 @@ def match_requirements(reqs: JobRequirements, retriever: HybridRetriever, k: int
     for req in reqs.requirements:
         evidence = retriever.search(req.skill, k=k)
         literal = [e for e in evidence if req.skill in find_skills(e.text)]
+        # Show the strongest kind of proof first: a work or project line beats the skills list.
+        sections = {c.id: c.section for c in retriever.chunks}
+        literal.sort(key=lambda e: (section_rank(sections.get(e.chunk_id, "")), -e.score))
         if literal:
             matches.append(RequirementMatch(requirement=req, status="met", evidence=literal))
         elif related := _related_evidence(req.skill, retriever):

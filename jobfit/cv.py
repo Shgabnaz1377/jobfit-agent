@@ -44,3 +44,11 @@ def chunk_markdown(markdown: str, prefix: str = "cv") -> list[Chunk]:
 def load_cv(path: str | Path) -> list[Chunk]:
     path = Path(path)
     return chunk_markdown(path.read_text(encoding="utf-8"), prefix=path.stem)
+
+
+def section_rank(section: str) -> int:
+    """Work and projects are the strongest evidence, a plain skills list the weakest."""
+    section = section.lower()
+    if section.startswith(("experience", "projects")):
+        return 0
+    return 2 if section.startswith("skills") else 1

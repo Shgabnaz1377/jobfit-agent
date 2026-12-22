@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 
+from .cv import section_rank
 from .llm import LLMClient
 from .schemas import Chunk, FitReport
 from .skills import display, find_skills
@@ -34,13 +35,6 @@ def ungrounded_skills(letter: str, cv: list[Chunk]) -> set[str]:
     return bad
 
 
-def _section_rank(section: str) -> int:
-    section = section.lower()
-    if section.startswith(("experience", "projects")):
-        return 0
-    return 2 if section.startswith("skills") else 1
-
-
 def _short(text: str, limit: int = 160) -> str:
     text = text.strip().rstrip(".")
     return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
@@ -58,7 +52,7 @@ class TemplateLetterWriter:
         for m in met:
             # Prefer a concrete work or project line over education or the plain skills list.
             fresh = [e for e in m.evidence if e.chunk_id not in used] or m.evidence
-            ev = min(fresh, key=lambda e: _section_rank(sections.get(e.chunk_id, "")))
+            ev = min(fresh, key=lambda e: section_rank(sections.get(e.chunk_id, "")))
             if ev.chunk_id in used:
                 continue
             used.add(ev.chunk_id)
