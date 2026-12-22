@@ -104,6 +104,22 @@ jobfit run --limit 5 --submit        # submit the ones where every required fiel
 | A long open question ("tell us about an ML feature you shipped") | Never sent. A draft made only from your CV's work and project lines is saved in the log for you to edit |
 | A question only you can answer ("are you a US person?") | Add it once to `profile.answers` (pattern -> answer); it is used every time after that. Protected questions are still refused |
 
+### Every day, by itself
+
+```bash
+jobfit daily --submit --limit 10     # new ads only -> apply -> reports/2026-12-22.md and .html
+# cron, every morning at 9:00:  0 9 * * *  cd ~/jobs && jobfit daily --submit >> daily.log 2>&1
+```
+
+- Only ads not seen on an earlier day (`seen.json`), one application per company, best fit first.
+- Only a **high** fit is ever sent without you, and only when every required field has a
+  sourced answer. Medium fits are filled and listed under "Waiting for you".
+- Companies in the log or in any `history` file are never applied to again, so another tool
+  that applies for you can share the same files. A lock file stops two runs overlapping.
+- The report lists what was sent, what needs you (questions, CV drafts for open answers),
+  what was skipped and why, and the other new ads with their verdicts. It stays next to
+  your config; nothing is published.
+
 Checked on four real forms (Elastic, Monzo on Greenhouse; Pigment on Lever; Photoroom on
 Ashby), reading fields only. Elastic was skipped because a required question asks for
 citizenship. The field lists are in `tests/fixtures/real_forms/`.

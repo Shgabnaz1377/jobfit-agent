@@ -21,19 +21,22 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("question")
     for name, text in (("find", "search company boards and rank the jobs"),
                        ("apply", "fill one application in Chrome (dry run unless --submit)"),
-                       ("run", "find, then fill every good fit not applied to yet")):
+                       ("run", "find, then fill every good fit not applied to yet"),
+                       ("daily", "once a day: new ads only, apply, write reports/<date>.md")):
         c = sub.add_parser(name, help=text)
         c.add_argument("--config", default="jobfit.json")
         if name == "apply":
             c.add_argument("url")
             c.add_argument("--ad", help="job ad text file; default: read it from the page")
-        if name in ("apply", "run"):
+        if name in ("apply", "run", "daily"):
             c.add_argument("--submit", action="store_true", help="press submit when every required field is answered")
             c.add_argument("--show", action="store_true", help="show the browser window")
-        if name == "run":
+        if name in ("run", "daily"):
             c.add_argument("--limit", type=int, default=10)
             c.add_argument("--include-unclear", action="store_true")
     args = parser.parse_args(argv)
+    if args.cmd == "daily":
+        return _daily(args)
     if args.cmd in ("find", "apply", "run"):
         return _flow(args)
 
@@ -57,6 +60,24 @@ def main(argv: list[str] | None = None) -> int:
 
         result = run_agent(args.question)
         print(result["answer"], f"\n[tools: {', '.join(result['tool_calls']) or 'none'}]")
+    return 0
+
+
+def _daily(args) -> int:
+    import json
+
+    from .daily import run_daily
+    from .pipeline import JobFit
+
+    cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    base = Path(args.config).resolve().parent
+    cv_md = (base / cfg["cv_markdown"]).read_text(encoding="utf-8") if cfg.get("cv_markdown") else None
+    day = run_daily(cfg, base, JobFit(use_llm=False, cv_markdown=cv_md), submit=args.submit,
+                    limit=args.limit, include_unclear=args.include_unclear, show=args.show)
+    counts = {s: sum(r.status == s for r in day.results) for s in ("applied", "needs_you", "filled", "skipped")}
+    print(f"{day.found} ads, {len(day.new)} new, {len(day.already)} already applied. " +
+          ", ".join(f"{k}: {v}" for k, v in counts.items()))
+    print(f"report: {base / cfg.get('reports', 'reports') / (day.date + '.md')}")
     return 0
 
 
