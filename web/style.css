@@ -133,3 +133,13 @@ footer{max-width:1100px;margin:0 auto;padding:30px 20px;color:var(--mute);font-s
 .stat.warn b{color:var(--mid)}
 @media (max-width:860px){.apply-grid,.reqs,.fails{grid-template-columns:1fr}.chips-wrap{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.batches{margin:14px 0 18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px 12px}
+.bt-plot{display:flex;align-items:flex-end;gap:10px;height:150px;border-bottom:1px solid var(--line);padding-top:18px}
+.bt-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.bt-bar{width:100%;max-width:46px;background:var(--accent);border-radius:6px 6px 0 0;opacity:.85}
+.bt-col:hover .bt-bar{opacity:1}
+.bt-v{font-size:.78rem;color:var(--ink);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.bt-n{position:absolute;bottom:-20px;font-size:.75rem;color:var(--mute)}
+.batches figcaption{margin-top:26px;font-size:.8rem;color:var(--mute)}
+@media(max-width:600px){.bt-plot{gap:4px}.bt-v{font-size:.66rem}}
