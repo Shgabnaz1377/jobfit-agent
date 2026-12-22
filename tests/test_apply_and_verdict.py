@@ -1,0 +1,59 @@
+from jobfit.apply import SAMPLE_FORM, ApplyAgent, FormField, Profile
+from jobfit.pipeline import JobFit
+
+JF = JobFit(use_llm=False)
+AD = "Backend Engineer\nRequirements:\n- 3+ years of Python and Django\n- Docker and PostgreSQL\n- REST APIs\n"
+PROFILE = Profile(full_name="Ada Lovelace", email="ada@example.com", work_authorization="Yes",
+                  years={"python": 3, "total": 3})
+
+
+def plan(form=SAMPLE_FORM):
+    return ApplyAgent(JF, PROFILE).plan(AD, form)
+
+
+def by_id(p):
+    return {d.field_id: d for d in p.decisions}
+
+
+def test_protected_questions_are_never_filled():
+    d = by_id(plan())
+    assert d["nationality"].action == "refuse" and d["nationality"].value == ""
+    assert d["dob"].action == "refuse"
+    required = [FormField(id="n", label="Cittadinanza / Nationality", required=True)]
+    only = plan(required).decisions[0]
+    assert only.action == "ask" and only.value == ""
+
+
+def test_numbers_come_only_from_the_profile():
+    d = by_id(plan())
+    assert d["py_years"].value == "3" and d["py_years"].source == "profile: years.python"
+    assert d["k8s_years"].action == "ask"  # not in the profile -> never guessed
+
+
+def test_yes_needs_cv_proof_and_captcha_goes_to_a_person():
+    d = by_id(plan())
+    assert d["rag"].action == "fill" and d["rag"].source.startswith("cv:")
+    assert d["java"].action == "ask"
+    assert d["captcha"].action == "ask"
+    assert plan().ready is False  # the captcha is required
+
+
+def test_letter_field_uses_the_grounded_letter():
+    p = plan()
+    assert by_id(p)["why"].action == "fill" and p.letter_grounded
+
+
+def test_verdicts():
+    java = JF.analyze("Backend Engineer\nRequirements:\n- 3+ years of Java\n- Docker and PostgreSQL\n- REST APIs\n")
+    assert java.verdict == "low" and "java" in java.verdict_reason.lower()
+    py = JF.analyze(AD)
+    assert py.verdict == "high"
+    vague = JF.analyze("Sales Lead\nRequirements:\n- Great at closing deals\n- Strong negotiation track record\n"
+                       "- Experience managing quotas\n- Python\n")
+    assert vague.verdict == "unclear" and vague.unread
+
+
+def test_a_plus_in_parentheses_only_marks_that_skill_optional():
+    reqs = JF.extractor.extract("Engineer\nRequirements:\n- 3 years with Java and cloud platforms (AWS is a plus)\n")
+    must = {r.skill: r.must_have for r in reqs.requirements}
+    assert must["java"] is True

@@ -3,7 +3,9 @@
 **[Live demo](https://shgabnaz1377.github.io/jobfit-agent/)**: paste any job ad and any CV; the real Python package runs in your browser through WebAssembly (Pyodide), nothing is uploaded.
 
 An LLM agent that reads a job ad, finds evidence in a CV with hybrid retrieval,
-scores the fit, and drafts a cover letter that **only claims what the CV can prove**.
+gives an honest verdict (high / medium / low, or **unclear** when it understood too
+little), drafts a cover letter that **only claims what the CV can prove**, and plans
+an application form field by field with the **source of every answer**.
 Built eval-first: every change runs against a golden set in CI, and the build
 fails if quality drops.
 
@@ -38,8 +40,10 @@ flowchart LR
 | Retrieve | `jobfit/retrieve.py` | BM25 + hashed character-n-gram vectors, min-max normalised and mixed (alpha 0.6). The section heading is indexed with each chunk (contextual chunks); queries are expanded with skill aliases. |
 | Score | `jobfit/score.py` | `met` if a chunk names the skill, `partial` if it names a related one (Docker for Kubernetes), else `missing`. Must-haves weigh double; asking for more years than the CV has multiplies the score by 0.7. |
 | Letter | `jobfit/letter.py` | Template writer or Claude. `ungrounded_skills()` rejects any sentence that claims a skill the CV does not show, unless it is an honest "I have not worked with X". |
+| Verdict | `jobfit/score.py` | `unclear` if fewer than half of the requirement lines were understood or fewer than 3 skills were found; `low` if a must-have main language (Java, Go, Node.js…) is missing; then score and number of must-have gaps. The lines it could not read are returned, not hidden. |
+| Apply | `jobfit/apply.py` | For each form field: `fill` (with its source: profile fact, CV line or the grounded letter), `attach`, `ask` a person, or `refuse`. Protected questions (nationality, birth date, gender…) are checked first and the profile model has no field for them; numbers come only from the profile; CAPTCHAs go to a person. It never submits. |
 | Agent | `jobfit/agent.py` | Tool-use loop on the Anthropic Messages API with a hard step budget. Tools can read and draft; nothing can send or submit. |
-| MCP | `jobfit/mcp_server.py` | The same three tools (`search_cv`, `score_fit`, `draft_letter`) over the Model Context Protocol, for Claude Desktop. |
+| MCP | `jobfit/mcp_server.py` | The same four tools (`search_cv`, `score_fit`, `draft_letter`, `plan_application`) over the Model Context Protocol, for Claude Desktop. |
 | API + UI | `jobfit/api.py` | FastAPI `POST /api/analyze` and a one-page UI at `/`. |
 | Browser demo | `jobfit/web.py`, `web/` | The same package loaded into Pyodide; `web/build.py` assembles the static site and CI deploys it to GitHub Pages with the latest eval numbers. |
 | Tracing | `jobfit/llm.py` | Every model call logs tag, model, tokens and latency to `traces/llm.jsonl`. |
@@ -55,7 +59,7 @@ flowchart LR
 | Must-have vs nice-to-have accuracy | 1.00 | reported |
 | Retrieval recall@3 (16 natural-language queries) | 0.84 | ≥ 0.80 |
 | Retrieval MRR | 0.83 | reported |
-| Ranking: every "good fit" ad scores above every "poor fit" ad | 0.89 | ≥ 0.85 |
+| Ranking: every "good fit" ad scores above every "poor fit" ad | 1.00 | ≥ 0.85 |
 | Letters with zero ungrounded claims | 1.00 | = 1.00 |
 
 How the numbers moved while building it (same golden set):
@@ -72,6 +76,27 @@ The 12 main ads were written for this eval, modelled on real AI-engineer posting
 is optimistic. The 6 held-out ads were written afterwards and not tuned on; they
 are the honest number. Fit labels ("good" / "poor") describe the CV in
 `data/cv/` as it is today.
+
+## Real job ads: where it is wrong
+
+14 real postings (Ashby boards, 22 December 2026: ElevenLabs, Supabase, LangChain,
+Qonto, Camunda, n8n and others), each labelled high / medium / low fit by a person
+**before** running the tool. Requirement lines are in `evals/golden/jobs_real.jsonl`.
+Reported, not gated, and not tuned on.
+
+| | Value |
+| --- | --- |
+| Same verdict as the person | 21% (3 of 14) |
+| Said "unclear" instead of guessing | 29% (4 of 14) |
+| Off by one step (e.g. medium vs low) | 43% (6 of 14) |
+| Badly wrong: said high, person said low | 7% (1 of 14: Supabase AI Platform) |
+
+The first run on these ads, before this release, was worse in a way the golden
+set never showed: a Java job scored 100 (Java was not in the vocabulary, so the
+only requirement it saw was "cloud"), and a PostgreSQL DBA role scored 100 from two
+keywords. That led to the larger vocabulary, the "main language" blocker, the
+coverage measure and the `unclear` verdict. What is left: it is too optimistic on
+senior AI roles, because it cannot tell a project from years in production.
 
 ## What does not work yet
 

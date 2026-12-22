@@ -82,6 +82,27 @@ def eval_scoring_and_letters(jf: JobFit, jobs: list[dict]) -> tuple[dict, dict]:
             {k: v[1] for k, v in scores.items()})
 
 
+ORDER = {"low": 0, "medium": 1, "high": 2}
+
+
+def eval_real(jf: JobFit, ads: list[dict]) -> tuple[dict, list[dict]]:
+    """Real ads with a human verdict. Reported, not gated: the point is to see
+    where the tool is wrong, not to tune it until it agrees."""
+    rows, exact, bad, unclear = [], 0, 0, 0
+    for a in ads:
+        r = jf.analyze(a["ad"], with_letter=False)
+        rows.append({"id": a["id"], "human": a["human"], "tool": r.verdict, "score": r.score})
+        if r.verdict == "unclear":
+            unclear += 1
+        elif r.verdict == a["human"]:
+            exact += 1
+        elif abs(ORDER[r.verdict] - ORDER[a["human"]]) == 2:
+            bad += 1  # said high where a human says low, or the reverse
+    n = len(ads)
+    return {"real_exact_agreement": round(exact / n, 3), "real_unclear": round(unclear / n, 3),
+            "real_off_by_two": round(bad / n, 3)}, rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--llm", action="store_true")
@@ -96,6 +117,8 @@ def main() -> int:
     holdout, holdout_rows = eval_extraction(jf, load("jobs_holdout.jsonl"))
     metrics |= {f"holdout_{k}": v for k, v in holdout.items() if k.startswith("extraction_f1") or k == "must_have_accuracy"}
     misses += holdout_rows
+    real, real_rows = eval_real(jf, load("jobs_real.jsonl"))
+    metrics |= real
     metrics["seconds"] = round(time.perf_counter() - start, 2)
 
     print(f"mode: {jf.mode} | {len(jobs)} job ads, {len(queries)} retrieval queries\n")
@@ -108,11 +131,12 @@ def main() -> int:
             failed.append(name)
         print(f"{name:<24}{value:>8}  {'' if gate is None else f'>= {gate} {mark}'}")
     print("\nfit score per ad:", per_job)
+    print("real ads (human vs tool):", [(r["id"], r["human"], r["tool"]) for r in real_rows])
     print("extraction misses:", [m for m in misses if m["missed"] or m["extra"]])
 
     out = HERE / "results"
     out.mkdir(exist_ok=True)
-    (out / f"{jf.mode}.json").write_text(json.dumps({"metrics": metrics, "per_job": per_job, "misses": misses}, indent=2))
+    (out / f"{jf.mode}.json").write_text(json.dumps({"metrics": metrics, "per_job": per_job, "misses": misses, "real": real_rows}, indent=2))
     return 1 if failed else 0
 
 

@@ -22,10 +22,10 @@ Full-Stack Developer with a Master's degree in Physics of Data (University of Pa
 
 ## Projects
 
+- JobFit Agent: LLM agent that scores a job ad against a CV with hybrid retrieval (BM25 plus vectors), drafts cover letters blocked from unproven claims, an apply agent that fills forms only from proven facts, CI eval gates, an MCP server and a live in-browser demo with Pyodide.
 - tenantkit: multi-tenant SaaS starter with Django, DRF, PostgreSQL, JWT SSO across tenants, Celery and Redis jobs, Vue 3 and Docker.
 - celery-watch: live monitor for Celery clusters with FastAPI, Redis, WebSockets and Vue 3, including webhook alerts.
 - zero-downtime-iac: Terraform provisions a VM and Ansible ships a Docker app with blue/green deploys and automatic rollback.
-- fattura-facile: local-first invoicing app for Italian freelancers in Vue 3 and TypeScript.
 - nationsub: in-browser subtitle translation with transformers.js, Whisper and NLLB models on WebGPU.
 
 ## Skills
@@ -33,6 +33,7 @@ Full-Stack Developer with a Master's degree in Physics of Data (University of Pa
 - Back-end: Python, Django, FastAPI, REST APIs, PostgreSQL, Redis, Celery.
 - Front-end: Vue 3, Nuxt, TypeScript, JavaScript.
 - DevOps and cloud: Docker, Terraform, Ansible, GitHub Actions CI/CD, Google Cloud Platform, AWS Lambda, Linux and Bash.
+- AI and LLM: LLM applications, RAG with hybrid BM25 and vector retrieval, evals with CI quality gates, tool-using agents, MCP.
 - Data and AI: machine learning, NLP, data analysis with NumPy and pandas.
 
 ## Education

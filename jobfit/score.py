@@ -15,6 +15,32 @@ from .schemas import FitReport, JobRequirements, RequirementMatch
 from .skills import RELATED, find_skills
 
 YEARS_PENALTY = 0.7
+# A must-have in one of these that the CV lacks is a hard blocker: nobody is hired
+# to write Java every day on the strength of Python.
+MAIN_LANGUAGES = {"java", "kotlin", "c#/.net", "go", "rust", "c++", "scala", "php", "ruby",
+                  "node.js", "typescript"}
+MIN_COVERAGE = 0.5
+
+
+def verdict(score: float, matches: list[RequirementMatch], coverage: float,
+            years_note: str = "") -> tuple[str, str]:
+    """Turn the numbers into a decision, and say why. 'unclear' is a real answer."""
+    must = [m for m in matches if m.requirement.must_have]
+    blockers = [m.requirement.skill for m in must
+                if m.status == "missing" and m.requirement.skill in MAIN_LANGUAGES]
+    if blockers:
+        return "low", f"Main language you don't use: {', '.join(blockers)}"
+    if len(matches) < 3 or coverage < MIN_COVERAGE:
+        return "unclear", (f"I understood only {round(coverage * 100)}% of the requirement lines"
+                           if coverage < MIN_COVERAGE else "The ad names fewer than 3 skills I know")
+    gaps = [m for m in must if m.status != "met"]
+    if score >= 70 and len(gaps) <= 2:
+        return "high", "Most must-haves have proof in the CV"
+    if score >= 45:
+        if years_note and not gaps:
+            return "medium", years_note
+        return "medium", f"{len(gaps)} must-have(s) without full proof"
+    return "low", "Most must-haves are missing"
 
 
 def match_requirements(reqs: JobRequirements, retriever: HybridRetriever, k: int = 5) -> list[RequirementMatch]:
@@ -61,4 +87,8 @@ def build_report(reqs: JobRequirements, retriever: HybridRetriever, cv_years: in
     if reqs.min_years is not None and cv_years is not None and cv_years < reqs.min_years:
         years_note = f"The ad asks for {reqs.min_years}+ years; the CV shows {cv_years}."
         score = round(score * YEARS_PENALTY, 1)
-    return FitReport(title=reqs.title, score=score, matches=matches, gaps=gaps, years_note=years_note)
+    total_lines = reqs.lines_read + len(reqs.unread)
+    coverage = round(reqs.lines_read / total_lines, 2) if total_lines else 1.0
+    v, why = verdict(score, matches, coverage, years_note)
+    return FitReport(title=reqs.title, score=score, matches=matches, gaps=gaps, years_note=years_note,
+                     verdict=v, verdict_reason=why, coverage=coverage, unread=reqs.unread[:8])

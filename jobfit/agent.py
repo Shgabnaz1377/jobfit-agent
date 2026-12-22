@@ -22,7 +22,8 @@ SYSTEM = (
     "real evidence in their CV before you answer. Be concise and honest about gaps."
 )
 
-REGISTRY = {"search_cv": tools.search_cv, "score_fit": tools.score_fit, "draft_letter": tools.draft_letter}
+REGISTRY = {"search_cv": tools.search_cv, "score_fit": tools.score_fit, "draft_letter": tools.draft_letter,
+            "plan_application": tools.plan_application}
 
 
 def run_tool(name: str, args: dict[str, Any]) -> str:

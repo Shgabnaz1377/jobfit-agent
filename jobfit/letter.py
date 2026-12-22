@@ -14,7 +14,6 @@ from .llm import LLMClient
 from .schemas import Chunk, FitReport
 from .skills import display, find_skills
 
-
 NEGATION = re.compile(r"\b(not|never|no|haven't|have not|yet to|without|ramp up|learning)\b", re.IGNORECASE)
 
 

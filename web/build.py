@@ -27,6 +27,11 @@ labels = {"j01": "AI Engineer", "j08": "AI Engineer, Milan", "j02": "Agentic pla
 jobs = {j["id"]: j for j in map(json.loads, (ROOT / "evals" / "golden" / "jobs.jsonl").read_text().splitlines())}
 samples = [{"label": "AI Engineer (example)", "ad": (ROOT / "examples" / "ai_engineer.txt").read_text()}]
 samples += [{"label": label, "ad": jobs[jid]["ad"]} for jid, label in labels.items()]
+real = {j["id"]: j for j in map(json.loads, (ROOT / "evals" / "golden" / "jobs_real.jsonl").read_text().splitlines())}
+real_pick = [("elevenlabs", "ElevenLabs · Full-stack"), ("supabase-platform", "Supabase · AI Platform"),
+             ("langchain", "LangChain · Infra"), ("camunda", "Camunda · Java"), ("n8n", "n8n · Sales eng.")]
+samples = [{"label": label, "ad": real[rid]["ad"], "company": real[rid]["company"], "real": True}
+           for rid, label in real_pick] + samples
 (OUT / "samples.json").write_text(json.dumps(samples, ensure_ascii=False))
 
 results = ROOT / "evals" / "results" / "offline.json"

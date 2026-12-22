@@ -1,16 +1,16 @@
-{"query": "asynchronous background jobs and task queues", "relevant": ["shabnaz:experience-innova:3", "shabnaz:projects:10", "shabnaz:projects:11"]}
-{"query": "single sign-on authentication", "relevant": ["shabnaz:experience-innova:2", "shabnaz:projects:10"]}
-{"query": "infrastructure as code and automated deploys", "relevant": ["shabnaz:projects:12", "shabnaz:skills:17"]}
+{"query": "asynchronous background jobs and task queues", "relevant": ["shabnaz:experience-innova:3", "shabnaz:projects:11", "shabnaz:projects:12"]}
+{"query": "single sign-on authentication", "relevant": ["shabnaz:experience-innova:2", "shabnaz:projects:11"]}
+{"query": "infrastructure as code and automated deploys", "relevant": ["shabnaz:projects:13", "shabnaz:skills:17"]}
 {"query": "chatbot built on natural language processing", "relevant": ["shabnaz:experience-initia:5"]}
 {"query": "data pipelines", "relevant": ["shabnaz:experience-initia:6"]}
 {"query": "continuous integration and delivery", "relevant": ["shabnaz:experience-initia:7", "shabnaz:skills:17"]}
 {"query": "relational database design and SQL tuning", "relevant": ["shabnaz:experience-innova:4", "shabnaz:experience-freelance:9"]}
-{"query": "containerized deployment", "relevant": ["shabnaz:experience-innova:3", "shabnaz:projects:12"]}
-{"query": "real-time monitoring dashboard with websockets", "relevant": ["shabnaz:projects:11"]}
+{"query": "containerized deployment", "relevant": ["shabnaz:experience-innova:3", "shabnaz:projects:13"]}
+{"query": "real-time monitoring dashboard with websockets", "relevant": ["shabnaz:projects:12"]}
 {"query": "speech recognition and machine translation models in the browser", "relevant": ["shabnaz:projects:14"]}
-{"query": "multi-tenant SaaS", "relevant": ["shabnaz:projects:10", "shabnaz:experience-innova:2"]}
+{"query": "multi-tenant SaaS", "relevant": ["shabnaz:projects:11", "shabnaz:experience-innova:2"]}
 {"query": "teaching and mentoring", "relevant": ["shabnaz:experience-freelance:9"]}
-{"query": "scientific simulation and numerical computing", "relevant": ["shabnaz:education:20"]}
+{"query": "scientific simulation and numerical computing", "relevant": ["shabnaz:education:21"]}
 {"query": "Vue front-end components", "relevant": ["shabnaz:experience-innova:1", "shabnaz:skills:16"]}
-{"query": "Italian electronic invoices", "relevant": ["shabnaz:projects:13"]}
-{"query": "language certificates", "relevant": ["shabnaz:languages:21"]}
+{"query": "language certificates", "relevant": ["shabnaz:languages:22"]}
+{"query": "retrieval-augmented generation and evaluation of LLM apps", "relevant": ["shabnaz:projects:10", "shabnaz:skills:18"]}

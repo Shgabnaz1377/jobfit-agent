@@ -23,6 +23,16 @@ NICE_MARKERS = re.compile(
     r"nice[ -]to[ -]have|bonus|a plus|is a plus|preferred|nice-to-haves|good to have|plus:",
     re.IGNORECASE,
 )
+REQ_HEADING = re.compile(
+    r"requirement|qualification|must|bring|looking for|who you are|about you|you have|profile|"
+    r"skills|nice[ -]to[ -]have|bonus|requisiti|what you need|good fit",
+    re.IGNORECASE,
+)
+REQ_WORDS = re.compile(
+    r"experience|years|knowledge|familiar|proficien|strong|expert|hands-on|background|"
+    r"ability|comfortable|understanding|track record|degree|fluent",
+    re.IGNORECASE,
+)
 YEARS = re.compile(r"(\d{1,2})\s*\+?\s*(?:years|yrs|anni)", re.IGNORECASE)
 
 
@@ -47,6 +57,12 @@ class RuleExtractor:
         in_nice_block = False
         title = _title(ad)
         seen_title = False
+        has_req_heading = any(
+            (ln.strip().endswith(":") or ln.strip().startswith("#") or len(ln.split()) <= 6)
+            and REQ_HEADING.search(ln) for ln in ad.splitlines() if ln.strip())
+        in_req_block = False
+        unread: list[str] = []
+        lines_read = 0
         for line in ad.splitlines():
             stripped = line.strip()
             if not stripped:
@@ -54,23 +70,39 @@ class RuleExtractor:
             if not seen_title and stripped.lstrip("#").strip()[:120] == title:
                 seen_title = True  # the title is metadata, not a requirement
                 continue
-            is_heading = stripped.endswith(":") or stripped.startswith("#")
+            is_heading = stripped.endswith(":") or stripped.startswith("#") or (
+                len(stripped.split()) <= 6 and bool(REQ_HEADING.search(stripped)) and not find_skills(stripped))
             if is_heading:
                 in_nice_block = bool(NICE_MARKERS.search(stripped))
+                in_req_block = bool(REQ_HEADING.search(stripped))
                 continue
-            optional = in_nice_block or bool(NICE_MARKERS.search(stripped))
-            for skill in find_skills(stripped, include_weak=False):
+            # "(AWS is a plus)" makes AWS optional, not the whole line.
+            outside = re.sub(r"\([^)]*\)", "", stripped)
+            optional = in_nice_block or bool(NICE_MARKERS.search(outside))
+            optional_inside = {sk for part in re.findall(r"\(([^)]*)\)", stripped)
+                               if NICE_MARKERS.search(part) for sk in find_skills(part, include_weak=False)}
+            skills_here = find_skills(stripped, include_weak=False)
+            is_req_line = (in_req_block if has_req_heading else bool(REQ_WORDS.search(stripped)))
+            if is_req_line and len(stripped.split()) >= 3:
+                if skills_here or YEARS.search(stripped):
+                    lines_read += 1
+                elif not optional:
+                    unread.append(stripped[:160])
+            for skill in skills_here:
+                opt = optional or skill in optional_inside
                 if skill in found:
                     # Seen as a must-have anywhere -> stays a must-have.
-                    if not optional:
+                    if not opt:
                         found[skill].must_have = True
                     continue
-                found[skill] = Requirement(skill=skill, must_have=not optional, quote=stripped[:200])
+                found[skill] = Requirement(skill=skill, must_have=not opt, quote=stripped[:200])
         years = [int(y) for y in YEARS.findall(ad)]
         return JobRequirements(
             title=title,
             min_years=min(years) if years else None,
             requirements=list(found.values()),
+            unread=unread,
+            lines_read=lines_read,
         )
 
 

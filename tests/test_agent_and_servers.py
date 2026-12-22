@@ -41,7 +41,7 @@ def test_mcp_server_exposes_tools():
     from jobfit.mcp_server import server
 
     names = {t.name for t in asyncio.run(server.list_tools())}
-    assert names == {"search_cv", "score_fit", "draft_letter"}
+    assert names == {"search_cv", "score_fit", "draft_letter", "plan_application"}
     out = asyncio.run(server.call_tool("score_fit", {"ad": "Backend Engineer\nRequirements:\n- Python and Celery\n"}))
     assert not out.is_error
 

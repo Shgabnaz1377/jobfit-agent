@@ -34,3 +34,19 @@ def analyze_json(ad: str, cv_markdown: str) -> str:
     out["cv_chunks"] = len(jf.cv)
     out["ms"] = round((time.perf_counter() - start) * 1000, 1)
     return json.dumps(out, ensure_ascii=False)
+
+
+def plan_json(ad: str, cv_markdown: str, company: str = "") -> str:
+    """The apply agent on a typical application form, with the public demo profile."""
+    from .apply import SAMPLE_FORM, ApplyAgent
+    from .tools import DEMO_PROFILE
+
+    start = time.perf_counter()
+    jf = _cache.get(cv_markdown) or JobFit(use_llm=False, cv_markdown=cv_markdown)
+    _cache.clear()
+    _cache[cv_markdown] = jf
+    plan = ApplyAgent(jf, DEMO_PROFILE).plan(ad, SAMPLE_FORM, company=company)
+    out = plan.model_dump()
+    out["fields"] = [f.model_dump() for f in SAMPLE_FORM]
+    out["ms"] = round((time.perf_counter() - start) * 1000, 1)
+    return json.dumps(out, ensure_ascii=False)

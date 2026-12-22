@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JobFit Agent · live demo</title>
-<meta name="description" content="Paste a job ad and a CV. A Python AI agent, running in your browser through WebAssembly, finds the evidence, scores the fit and drafts a letter that never over-claims.">
+<meta name="description" content="Paste a job ad. A Python AI agent running in your browser finds the proof in a CV, gives an honest verdict, drafts a letter that never over-claims, and fills the application form only with facts it can prove.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -14,35 +14,43 @@
     <span class="brand">JobFit<span>Agent</span></span>
     <span class="navlinks">
       <a href="#how">How it works</a>
+      <a href="#honest">Where it fails</a>
       <a href="#evals">Evals</a>
-      <a href="https://github.com/Shgabnaz1377/jobfit-agent">GitHub</a>
+      <a class="gh" href="https://github.com/Shgabnaz1377/jobfit-agent">GitHub ↗</a>
     </span>
   </nav>
   <h1>Does this CV fit this job?<br><em>Ask an agent that has to show proof.</em></h1>
-  <p class="lead">Paste any job ad. The agent extracts what the role needs, searches the CV for evidence with hybrid retrieval, scores the fit, and drafts a cover letter that is <strong>blocked from claiming anything the CV cannot prove</strong>.</p>
-  <p class="runtime" id="runtime"><span class="dot"></span><span id="runtime-text">Loading Python into your browser…</span></p>
+  <p class="lead">Paste any job ad. The agent reads what the role needs, finds the proof in the CV, gives an honest verdict (including <strong>“I can't tell”</strong>), drafts a letter that <strong>cannot claim what the CV doesn't prove</strong>, and fills the application form only with facts it can source.</p>
+  <div class="runtime" id="runtime">
+    <span class="dot"></span><span id="runtime-text">Starting Python in your browser…</span>
+    <span class="bootbar"><i id="bootbar"></i></span>
+  </div>
 </header>
 
 <main>
   <section class="workbench">
     <div class="pane">
       <div class="pane-head">
-        <label for="ad">1 · Job ad</label>
-        <div class="chips" id="samples"></div>
+        <label for="ad"><span class="step">1</span> Job ad</label>
+        <span class="hint" id="ad-count"></span>
       </div>
-      <textarea id="ad" spellcheck="false" placeholder="Paste a job ad here, or pick a sample above"></textarea>
+      <div class="chips-wrap">
+        <span class="chips-label">Real ads, Dec 2026</span><div class="chips" id="samples-real"></div>
+        <span class="chips-label">Examples</span><div class="chips" id="samples"></div>
+      </div>
+      <textarea id="ad" spellcheck="false" placeholder="Paste a job ad here, or pick one above"></textarea>
     </div>
     <div class="pane">
       <div class="pane-head">
-        <label for="cv">2 · CV <small>(Markdown; one bullet = one piece of evidence)</small></label>
+        <label for="cv"><span class="step">2</span> CV <small>Markdown · one bullet = one piece of proof</small></label>
         <button class="link" id="reset-cv" type="button">Reset to Shabnaz's CV</button>
       </div>
       <textarea id="cv" spellcheck="false"></textarea>
     </div>
   </section>
   <div class="go-row">
-    <button id="go" class="go" type="button" disabled>Analyse fit</button>
-    <span class="privacy">Runs 100% in this tab. Nothing is uploaded.</span>
+    <button id="go" class="go" type="button" disabled><span>Analyse fit</span><kbd>Ctrl ↵</kbd></button>
+    <span class="privacy">🔒 Runs 100% in this tab. Nothing is uploaded.</span>
   </div>
 
   <section id="result" class="result hidden" aria-live="polite">
@@ -55,42 +63,82 @@
         <div class="gauge-num"><span id="score">0</span><small>/100</small></div>
       </div>
       <div class="summary-text">
-        <h2 id="r-title"></h2>
+        <div class="title-row"><h2 id="r-title"></h2><span class="pill" id="r-pill"></span></div>
         <p id="r-verdict" class="verdict"></p>
-        <p id="r-years" class="years"></p>
         <div class="counts" id="r-counts"></div>
+        <div class="coverage" id="r-coverage">
+          <span>Understood <b id="cov-num"></b> of the requirement lines</span>
+          <span class="covbar"><i id="cov-bar"></i></span>
+        </div>
         <p class="meta" id="r-meta"></p>
       </div>
     </div>
-    <div class="cols">
-      <div>
-        <h3>Requirement by requirement</h3>
-        <ul class="reqs" id="r-reqs"></ul>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" class="tab active" data-tab="t-evidence">Evidence</button>
+      <button role="tab" class="tab" data-tab="t-letter">Letter <span class="tab-badge" id="tb-letter"></span></button>
+      <button role="tab" class="tab" data-tab="t-apply">Apply agent <span class="tab-badge new">new</span></button>
+    </div>
+
+    <div class="tabpane" id="t-evidence">
+      <ul class="reqs" id="r-reqs"></ul>
+      <details class="unread" id="r-unread-box">
+        <summary>Lines I could not read (<span id="r-unread-n"></span>)</summary>
+        <ul id="r-unread"></ul>
+        <p class="note">These requirements name nothing in my skill vocabulary, so they are not in the score. That is why the verdict can be “unclear”.</p>
+      </details>
+    </div>
+
+    <div class="tabpane hidden" id="t-letter">
+      <div class="letter-head"><span class="badge" id="r-grounded"></span><button class="link" id="copy" type="button">Copy letter</button></div>
+      <pre class="letter" id="r-letter"></pre>
+      <p class="note">Every skill the letter names is checked against the CV. A sentence that claims a missing skill is rejected; an honest “I have not worked with X yet” is allowed.</p>
+    </div>
+
+    <div class="tabpane hidden" id="t-apply">
+      <div class="apply-intro">
+        <p>A typical application form (the questions Greenhouse, Lever and Ashby ask most). Watch the agent decide, field by field, where each answer comes from. <b>It never submits.</b></p>
+        <button class="go small" id="run-apply" type="button">▶ Fill the form</button>
       </div>
-      <div>
-        <h3>Draft letter <span class="badge" id="r-grounded"></span></h3>
-        <pre class="letter" id="r-letter"></pre>
-        <button class="link" id="copy" type="button">Copy letter</button>
-        <p class="note">Every skill the letter names is checked against the CV. A sentence that claims a missing skill is rejected; an honest "I have not worked with X yet" is allowed.</p>
+      <div class="apply-grid">
+        <div class="mockform" id="mockform"></div>
+        <div class="agentlog">
+          <div class="log-head">Agent log</div>
+          <ol id="agentlog"></ol>
+          <div class="apply-sum" id="apply-sum"></div>
+        </div>
       </div>
+      <p class="note">Two rules are code, not prompts: protected questions (nationality, birth date, gender…) are checked first and the profile has no field for them; numbers like “years of Kubernetes” come only from the profile, never guessed. CAPTCHAs always go to a person.</p>
     </div>
   </section>
 
   <section id="how" class="how">
     <h2>How it works</h2>
     <ol class="flow">
-      <li><b>Extract</b><span>Requirements from the ad, split into must-have and nice-to-have. Rules offline, or Claude + Pydantic validation.</span></li>
-      <li><b>Retrieve</b><span>BM25 + vector search over CV bullets, with section headings indexed and skill aliases expanded.</span></li>
-      <li><b>Match</b><span>Met when a bullet names the skill, partial when it names a related one, missing otherwise.</span></li>
-      <li><b>Write</b><span>Letter from the strongest evidence, gaps stated honestly.</span></li>
-      <li><b>Guard</b><span>Grounding check blocks any claim the CV cannot back up.</span></li>
+      <li><b>Extract</b><span>Must-haves and nice-to-haves from the ad. Rules offline, or Claude + Pydantic validation.</span></li>
+      <li><b>Retrieve</b><span>BM25 + vector search over CV bullets, headings indexed, skill aliases expanded.</span></li>
+      <li><b>Match</b><span>Met if a bullet names the skill, partial if a related one, missing otherwise.</span></li>
+      <li><b>Decide</b><span>High, medium, low, or unclear when too few lines were understood.</span></li>
+      <li><b>Write</b><span>Letter from the strongest proof; a guard blocks invented claims.</span></li>
+      <li><b>Apply</b><span>Fills a form from sourced facts only, hands the rest to a person.</span></li>
     </ol>
-    <p class="small">Same Python package as the API, CLI, agent and MCP server, loaded here into <a href="https://pyodide.org">Pyodide</a> (CPython compiled to WebAssembly).</p>
+    <p class="small">Same Python package as the API, CLI, Claude agent and MCP server, loaded here into <a href="https://pyodide.org">Pyodide</a> (CPython compiled to WebAssembly).</p>
+  </section>
+
+  <section id="honest" class="honest">
+    <h2>Where it fails (measured)</h2>
+    <p class="small">14 real job ads from December 2026, each labelled by a person <em>before</em> running the tool. Not tuned to agree: this is how it actually behaves.</p>
+    <div class="stats" id="real-stats"></div>
+    <ul class="fails">
+      <li><b>Too optimistic on senior AI roles.</b> It sees “agents, evals, MCP” in the CV and says high fit, but it cannot tell a side project from years of production.</li>
+      <li><b>Only knows its vocabulary.</b> “Sales engineering”, “post-mortems”, “GPU training” in plain words are often unread lines, so it says “unclear” rather than guess.</li>
+      <li><b>Not a recruiter.</b> It does not weigh seniority, domain or company. Use it to find proof and gaps fast, then decide yourself.</li>
+    </ul>
   </section>
 
   <section id="evals" class="evals">
     <h2>Measured, not guessed</h2>
-    <p class="small">Every push runs this golden set in CI. The build fails if a gate drops. These are the numbers from the last run.</p>
+    <p class="small">Every push runs the golden set in CI. The build fails if a gate drops. Numbers from the last run.</p>
     <div class="stats" id="stats"></div>
   </section>
 </main>

@@ -23,6 +23,9 @@ class JobRequirements(BaseModel):
     title: str = ""
     min_years: int | None = None
     requirements: list[Requirement] = Field(default_factory=list)
+    unread: list[str] = Field(default_factory=list,
+                              description="Requirement lines that name no skill the vocabulary knows.")
+    lines_read: int = 0
 
     def skills(self) -> set[str]:
         return {r.skill for r in self.requirements}
@@ -55,3 +58,8 @@ class FitReport(BaseModel):
     gaps: list[str]
     letter: str = ""
     years_note: str = ""
+    verdict: Literal["high", "medium", "low", "unclear"] = "unclear"
+    verdict_reason: str = ""
+    coverage: float = Field(default=1.0, ge=0, le=1,
+                            description="Share of requirement lines the extractor understood.")
+    unread: list[str] = Field(default_factory=list)

@@ -7,23 +7,33 @@ grounding check on letters. Keeping one vocabulary means the three agree.
 from __future__ import annotations
 
 import re
-from functools import lru_cache
+from functools import cache
 
 SKILLS: dict[str, list[str]] = {
     "python": ["python"],
     "typescript": ["typescript", "type script"],
-    "javascript": ["javascript", "node.js", "nodejs"],
-    "go": ["golang", r"go\b(?= |,|/|\))"],
+    "javascript": ["javascript"],
+    "node.js": ["node.js", "nodejs", "node"],
+    "java": ["java"],
+    "kotlin": ["kotlin"],
+    "c#/.net": ["c#", r"\.net\b", "dotnet"],
+    "rust": ["rust"],
+    "c++": [r"c\+\+"],
+    "scala": ["scala"],
+    "php": ["php", "laravel"],
+    "ruby": ["ruby", "rails"],
+    "go": ["golang", r"(?-i:Go)(?=\s*[,/).]|\s*$|\s+(?:and|or)\s)", r"(?<=in )(?-i:Go)\b"],
     "django": ["django", "drf", "django rest framework"],
     "fastapi": ["fastapi"],
     "flask": ["flask"],
     "vue": ["vue", "vue.js", "vue 3", "nuxt"],
-    "react": ["react", "react.js"],
+    "react": ["react", "react.js", "next.js"],
+    "angular": ["angular"],
     "postgresql": ["postgresql", "postgres", "pgvector"],
     "redis": ["redis"],
     "celery": ["celery", "task queue", "message queue", "queues"],
     "docker": ["docker", "container", "containers", "containerized"],
-    "kubernetes": ["kubernetes", "k8s", "helm"],
+    "kubernetes": ["kubernetes", "k8s", "helm", "gke", "eks", "aks"],
     "terraform": ["terraform", "infrastructure as code", "iac"],
     "ci/cd": ["ci/cd", "ci", "github actions", "gitlab ci", "continuous integration"],
     "cloud": ["aws", "gcp", "google cloud", "azure", "cloud run", "lambda", "cloud"],
@@ -37,7 +47,23 @@ SKILLS: dict[str, list[str]] = {
     "mcp": ["mcp", "model context protocol"],
     "evals": ["eval", "evals", "evaluation", "evaluations", "llm-as-judge", "llm as a judge",
               "benchmark", "benchmarks", "benchmarking"],
-    "observability": ["observability", "monitoring", "tracing", "traces", "logging", "metrics"],
+    "observability": ["observability", "monitoring", "tracing", "traces", "logging", "metrics",
+                      "datadog", "prometheus", "grafana", "opentelemetry"],
+    "on-call": ["on-call", "on call", "incident response", "postmortems", "sre", "slos"],
+    "auth": ["oauth", "sso", "scim", "rbac", "authentication", "authorization", "permissioning"],
+    "kafka": ["kafka", "kafka streams", "event streaming"],
+    "spark": ["spark", "pyspark", "databricks"],
+    "flink": ["flink"],
+    "airflow": ["airflow", "dagster", "prefect"],
+    "dbt": ["dbt", "sqlmesh"],
+    "data warehouse": ["snowflake", "bigquery", "redshift", "clickhouse", "data warehouse", "warehouses"],
+    "data lake": ["iceberg", "delta lake", "duckdb", "object storage", "s3"],
+    "mongodb": ["mongodb", "nosql", "dynamodb"],
+    "graphql": ["graphql"],
+    "gpu": ["gpu", "cuda"],
+    "computer vision": ["computer vision", "vision models", "vlms", "vlm", "image models", "opencv"],
+    "mlops": ["mlops", "model deployment", "drift detection", "model monitoring"],
+    "sales engineering": ["pre-sales", "presales", "sales engineering", "solutions engineering", "account executives"],
     "prompt engineering": ["prompt engineering", "prompting", "prompts"],
     "fine-tuning": ["fine-tuning", "fine tuning", "finetuning", "lora", "qlora", "post-training"],
     "pytorch": ["pytorch", "torch"],
@@ -56,10 +82,11 @@ SKILLS: dict[str, list[str]] = {
 # Phrases that are too generic to count as a skill on their own when they are
 # the only match (e.g. "api" in "an API-first company").
 WEAK_ALIASES = {"api", "apis", "ci", "cloud", "tests", "testing", "queues", "container",
-                "retrieval", "metrics", "logging", "prompts", "agent", "ml"}
+                "retrieval", "metrics", "logging", "prompts", "agent", "ml", "node", "s3",
+                "warehouses", "rails", "authentication", "authorization"}
 
 
-@lru_cache(maxsize=None)
+@cache
 def _pattern(alias: str) -> re.Pattern[str]:
     # Aliases that already contain regex syntax are used as is.
     if any(ch in alias for ch in "\\(?"):
@@ -98,6 +125,12 @@ RELATED: dict[str, list[str]] = {
     "pytorch": ["machine learning"],
     "hugging face": ["machine learning", "nlp"],
     "kubernetes": ["docker"],
+    "node.js": ["javascript", "typescript"],
+    "kotlin": ["java"],
+    "airflow": ["celery"],
+    "data warehouse": ["postgresql", "sql"],
+    "mlops": ["machine learning", "ci/cd"],
+    "angular": ["vue", "typescript"],
     "observability": ["celery"],
     "flask": ["django", "fastapi"],
     "fastapi": ["django", "flask"],
@@ -113,7 +146,10 @@ RELATED: dict[str, list[str]] = {
 _DISPLAY = {"llm": "LLMs", "rag": "RAG", "mcp": "MCP", "nlp": "NLP", "ci/cd": "CI/CD",
             "postgresql": "PostgreSQL", "fastapi": "FastAPI", "pytorch": "PyTorch",
             "typescript": "TypeScript", "javascript": "JavaScript", "rest api": "REST APIs",
-            "sql": "SQL", "vue": "Vue", "evals": "evaluations (evals)"}
+            "sql": "SQL", "vue": "Vue", "evals": "evaluations (evals)", "node.js": "Node.js",
+            "c#/.net": "C#/.NET", "c++": "C++", "mongodb": "MongoDB/NoSQL", "graphql": "GraphQL",
+            "gpu": "GPU training", "mlops": "MLOps", "dbt": "dbt", "auth": "auth (OAuth/SSO/RBAC)",
+            "on-call": "on-call / SRE"}
 
 
 def display(skill: str) -> str:
