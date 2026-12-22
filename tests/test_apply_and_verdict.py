@@ -32,7 +32,7 @@ def test_numbers_come_only_from_the_profile():
 
 def test_yes_needs_cv_proof_and_captcha_goes_to_a_person():
     d = by_id(plan())
-    assert d["rag"].action == "fill" and d["rag"].source.startswith("cv:")
+    assert d["rag"].action == "fill" and d["rag"].source.startswith("CV line")
     assert d["java"].action == "ask"
     assert d["captcha"].action == "ask"
     assert plan().ready is False  # the captcha is required

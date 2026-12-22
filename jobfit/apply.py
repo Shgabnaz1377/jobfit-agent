@@ -212,7 +212,7 @@ class ApplyAgent:
         yes = _pick("Yes", f.options) if f.options else "Yes"
         if yes is None:
             return Decision(**base, action="ask", reason="No 'Yes' option to choose.")
-        return Decision(**base, action="fill", value=yes, source=f"cv: {evidence[0].chunk_id}",
+        return Decision(**base, action="fill", value=yes, source=f"CV line {evidence[0].chunk_id}",
                         reason=evidence[0].text[:140])
 
 

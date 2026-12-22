@@ -59,7 +59,7 @@ h3{margin:0 0 10px;font-size:1.02rem}
 .note,.small{color:var(--mute);font-size:.85rem}
 .how,.evals{margin-top:46px}
 .how h2,.evals h2{font-size:1.6rem;letter-spacing:-.02em;margin:0 0 14px}
-.flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;counter-reset:s}
+.flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;counter-reset:s}
 .flow li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative;counter-increment:s}
 .flow li::before{content:counter(s);position:absolute;top:10px;right:12px;color:var(--line);font-weight:800;font-size:1.4rem}
 .flow b{display:block;color:var(--accent2);margin-bottom:4px}.flow span{color:var(--mute);font-size:.88rem}
