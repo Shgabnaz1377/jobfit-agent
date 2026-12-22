@@ -75,6 +75,11 @@ LANG_REQUIRED = re.compile(r"fluen|native|proficien|business|level|written and s
                            r"\bmust\b|required|\b[bc][12]\b|language skills|skills in", re.IGNORECASE)
 
 
+# "professionals with up to 18 months of experience", "no more than 2 years": an entry-level ceiling.
+MAX_EXPERIENCE = re.compile(r"(?:up to|no more than|maximum of|max\.?|at most|less than)\s+(\d{1,2})\s*"
+                            r"(months?|years?)\s+(?:of\s+)?(?:professional\s+)?experience", re.IGNORECASE)
+
+
 def _numbers_as_digits(text: str) -> str:
     return _WORD_YEARS.sub(lambda m: str(NUMBER_WORDS[m.group(1).lower()]), text)
 
@@ -169,7 +174,8 @@ class RuleExtractor:
                                            alone=any_of is None)
         # The headline number is the largest one ("5+ years, including 3 at senior level" -> 5);
         # a range counts by its lower bound ("3-5 years" -> 3).
-        years = [int(y) for y in YEARS.findall(ad) if int(y) <= 15]
+        years = [int(y) for y in YEARS.findall(MAX_EXPERIENCE.sub("", ad)) if int(y) <= 15]
+        ceilings = [int(n) / (12 if unit.lower().startswith("month") else 1) for n, unit in MAX_EXPERIENCE.findall(ad)]
         return JobRequirements(
             title=title,
             min_years=max(years) if years else None,
@@ -179,6 +185,7 @@ class RuleExtractor:
             unread=unread,
             lines_read=lines_read,
             languages=languages,
+            max_years=min(ceilings) if ceilings else None,
         )
 
 

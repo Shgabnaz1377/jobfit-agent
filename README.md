@@ -113,9 +113,9 @@ listing -> form, dry run, real submit, required-nationality skip, CAPTCHA.
 
 ## Real job ads: where it is wrong
 
-66 real postings from 22 December 2026 (Ashby and Greenhouse boards: ElevenLabs,
+76 real postings from 22 December 2026 (Ashby and Greenhouse boards: ElevenLabs,
 Supabase, LangChain, Cohere, Mollie, GitLab, Adyen, Figma, Neo4j, Elastic, Stripe,
-Celonis, MongoDB, Canonical, SumUp, Monzo and others), each
+Celonis, MongoDB, Canonical, SumUp, Monzo, Dataiku, Vercel and others), each
 labelled high / medium / low fit for the CV by a person **before** the tool ran on
 it. Requirement lines are in `evals/golden/jobs_real.jsonl`.
 
@@ -130,13 +130,16 @@ seen**, once. Each row below is that first, untuned run.
 | Fresh batch 3, after soft-skill and vocabulary fixes | 10 | 7 (70%) | 2 | 0 |
 | Fresh batch 4, after framework-swap and few-skills rules | 12 | 4 (33%) | 2 | 0 |
 | Fresh batch 5, after language, any-of and years-per-tool rules | 7 | 2 (29%) | 2 | 0 |
+| Fresh batch 6, after the batch 5 fixes | 10 | 6 (60%) | 2 | 1 |
 
-All 66 with today's code (it has seen all of them, so this is optimistic):
-79% same verdict, 6% unclear, 2% badly wrong.
+All 76 with today's code (it has seen all of them, so this is optimistic):
+78% same verdict, 5% unclear, 0% badly wrong.
 
-The first runs did **not** keep improving: batches 4 and 5 came from bigger companies
-(Elastic, Stripe, Canonical) whose ads have patterns earlier batches never showed.
-Each batch still found new ways to be wrong; that is the honest state.
+The first runs did **not** improve steadily: batches 4 and 5 came from bigger companies
+(Elastic, Stripe, Canonical) whose ads have patterns earlier batches never showed, and
+batch 6 recovered to 60%. Each batch still finds new ways to be wrong (batch 6: a
+"new grads, up to 18 months" ceiling, "relational databases" not read as SQL); that
+is the honest state.
 
 What changed between batches, and why:
 
@@ -163,9 +166,12 @@ What changed between batches, and why:
 - **"Java, Python, Ruby, Go etc." blocked as Java** (batch 4-5): a list of alternatives
   is one requirement, met if any one is; "we do not expect prior knowledge" lists are
   optional; plain C is a language.
+- **"Up to 18 months of experience" rated unclear** (batch 6): an entry-level ceiling
+  below the CV's years is now `low`; "relational databases", back-end and
+  object-oriented programming are read.
 
 What is left, honestly: on ads it has never seen, it agrees with the person about
-1 time in 2 (29% to 70% per batch). Ads that are about the person rather than
+1 time in 2 (29% to 70% per batch, 60% on the latest). Ads that are about the person rather than
 skills (developer relations, "lead cross-team initiatives") still get "unclear" or
 are judged one step too kindly. Many fresh ads were senior roles, which are easy
 to call "low", so the per-batch numbers flatter it a little. Use it as a fast first
@@ -175,7 +181,7 @@ filter with reasons, not as the decision.
 
 - **Synonyms outside the vocabulary.** "teaching and mentoring" does not find "Taught Python"; "models call our internal tools" is not recognised as agents. A hosted embedding model behind the `Embedder` protocol should fix the first; the retrieval eval will show if it does.
 - **LLM mode has no published eval numbers yet.** It is covered by unit tests with fake clients; `python -m evals.run --llm` runs it with an `ANTHROPIC_API_KEY`.
-- **Fit labels are one person's judgement** on 66 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
+- **Fit labels are one person's judgement** on 76 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
 
 ## Run it
 

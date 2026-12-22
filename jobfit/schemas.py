@@ -34,6 +34,7 @@ class JobRequirements(BaseModel):
     lines_read: int = 0
     senior: bool = Field(default=False, description="Title says senior, staff, lead or principal.")
     core: list[str] = Field(default_factory=list, description="Skills named in the job title: the heart of the role.")
+    max_years: float | None = Field(default=None, description="Entry-level ceiling: 'up to 18 months' -> 1.5.")
     languages: list[str] = Field(default_factory=list, description="Human languages the ad requires, e.g. 'german'.")
 
     def skills(self) -> set[str]:

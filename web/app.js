@@ -87,7 +87,7 @@ function renderReal(m) {
   const pct = (k) => Math.round(m[k] * 100) + '%';
   const box = $('real-stats');
   box.append(
-    stat(pct('real_exact_agreement'), 'Same verdict as the person (66 real ads)', '', 'warn'),
+    stat(pct('real_exact_agreement'), 'Same verdict as the person (76 real ads)', '', 'warn'),
     stat(pct('real_unclear'), 'Answered “unclear” instead of guessing'),
     stat(pct('real_off_by_two'), 'Badly wrong (said high, person said low)', '', 'warn'),
     stat('0%', 'Protected fields filled by the apply agent', ' · enforced in code'),

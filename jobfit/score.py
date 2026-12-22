@@ -42,6 +42,8 @@ def verdict(score: float, matches: list[RequirementMatch], coverage: float,
         if lacking:
             return "low", f"Requires {', '.join(lang.title() for lang in lacking)}, which the CV does not list"
     if reqs is not None and cv_years is not None:
+        if reqs.max_years is not None and cv_years > reqs.max_years:
+            return "low", f"Entry-level: up to {reqs.max_years:g} years of experience; the CV shows {cv_years}"
         if reqs.senior and cv_years < SENIOR_YEARS:
             return "low", f"Senior role; the CV shows {cv_years} years"
         if reqs.min_years is not None and reqs.min_years - cv_years >= 2:
