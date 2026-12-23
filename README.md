@@ -120,8 +120,11 @@ jobfit daily --submit --limit 10     # new ads only -> apply -> reports/2026-12-
   what was skipped and why, and the other new ads with their verdicts. It stays next to
   your config; nothing is published.
 
-Checked on four real forms (Elastic, Monzo on Greenhouse; Pigment on Lever; Photoroom on
-Ashby), reading fields only. Elastic was skipped because a required question asks for
+Checked on six real forms (Elastic, Monzo on Greenhouse; Pigment, Musixmatch on Lever;
+Photoroom, Temporal on Ashby), reading fields only. They found: Lever's custom questions
+hide the question text in a card label; 'ral' (Italian for salary) matched inside 'Temporal';
+'Preferred First & Last Name' was read as the last name; yes/no questions and questions
+about what you want got CV drafts. All fixed and tested. Elastic was skipped because a required question asks for
 citizenship. The field lists are in `tests/fixtures/real_forms/`.
 
 Every attempt is one line in `applications.jsonl` (status, and per field: action,

@@ -213,7 +213,8 @@ class ApplyAgent:
         for pattern, attr in PROFILE_FIELDS:
             if not re.search(pattern, f.label, re.IGNORECASE):
                 continue
-            if attr == "salary" and re.search(r"in line with|match(es)? your|acceptable|ok with|fine with", f.label, re.I):
+            if attr == "salary" and re.search(r"in line with|match(es)? your|acceptable|ok with|fine with", f.label,
+                                                 re.IGNORECASE):
                 break  # "Is the salary range in line with your expectations?" is a yes/no for you
             if attr == "first_name":
                 value = p.full_name.split()[0]
