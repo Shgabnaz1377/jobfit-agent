@@ -87,7 +87,7 @@ function renderReal(m) {
   const pct = (k) => Math.round(m[k] * 100) + '%';
   const box = $('real-stats');
   box.append(
-    stat(pct('real_exact_agreement'), 'Same verdict as the person (154 real ads)', '', 'warn'),
+    stat(pct('real_exact_agreement'), 'Same verdict as the person (168 real ads)', '', 'warn'),
     stat(pct('real_unclear'), 'Answered “unclear” instead of guessing'),
     m.real_high_count !== undefined
       ? stat(`${m.real_high_but_low} of ${m.real_high_count}`,

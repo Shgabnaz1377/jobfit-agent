@@ -234,3 +234,15 @@ def test_title_naming_other_work_is_low_without_that_work_in_the_cv():
     for title in ("Technical Support Engineer", "Site Reliability Engineer", "GTM Engineer"):
         assert JF.analyze(ad.format(title=title)).verdict == "low", title
     assert JF.analyze(ad.format(title="Backend Engineer")).verdict != "low"
+
+
+def test_team_stack_list_and_new_grad():
+    """Deliveroo (batch 13): '(we use Go, Ruby/Rails, Python, Scala, and Rust)' is the team's stack,
+    not five must-have languages; a 'New Grad' title is for about a year of experience at most."""
+    stack = JF.analyze("Software Engineer\nRequirements:\n- Significant experience building web-based "
+                       "applications (we use Go, Ruby/Rails, Python, Scala, and Rust).\n"
+                       "- Practical experience with PostgreSQL and Redis\n- Docker and CI/CD\n")
+    assert "language you don't use" not in stack.verdict_reason
+    grad = JF.extractor.extract("Software Engineer, New Grad\nRequirements:\n- Python and PostgreSQL\n")
+    assert grad.max_years == 1
+    assert JF.extractor.extract("Backend Engineer\nRequirements:\n- Python\n").max_years is None

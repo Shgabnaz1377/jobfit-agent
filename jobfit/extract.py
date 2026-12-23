@@ -46,7 +46,9 @@ ROLE_YEARS = re.compile(
 # "Experience with a language such as Java or Go": the languages are examples, not demands.
 LANGUAGE_EXAMPLES = re.compile(
     r"\b(an?|any|one|another|other|in) ((compiled|typed|strongly typed|backend|modern|general[- ]purpose|"
-    r"programming|object[- ]oriented|similar|lower[- ]level|systems) )*languages?\s*,?\s*\(?(such as|like|e\.?g\.?|for example)",
+    r"programming|object[- ]oriented|similar|lower[- ]level|systems) )*languages?\s*,?\s*\(?(such as|like|e\.?g\.?|for example)"
+    # "(we use Go, Ruby/Rails, Python, Scala, and Rust)" describes the team's stack, not five musts.
+    r"|\((we|our teams?|the team) (mostly |mainly )?(use|uses|work with|build with)\b|\bour stack\b",
     re.IGNORECASE,
 )
 REQ_HEADING = re.compile(
@@ -105,6 +107,10 @@ MAX_EXPERIENCE = re.compile(r"(?:up to|no more than|maximum of|max\.?|at most|le
 def _numbers_as_digits(text: str) -> str:
     return _WORD_YEARS.sub(lambda m: str(NUMBER_WORDS[m.group(1).lower()]), text)
 
+
+NEW_GRAD = re.compile(r"\bnew[- ]grad|\b(recent )?graduates?\b(?! (program|scheme) manager)|\bneolaureat", re.IGNORECASE)
+GRADUATED_RECENTLY = re.compile(r"graduated (within|in) the (last|past) (year|\d+ months|12 months)|"
+                                r"graduat(ed|ing) (in|by) (20\d\d)", re.IGNORECASE)
 
 # Sentence ends, and ", ideally/preferably ..." tails, inside one requirement line.
 CLAUSE_SPLIT = re.compile(r"(?<=[a-z0-9)][.;!?])\s+(?=[A-Z])|,\s*(?=(?i:ideally|preferably)\b)")
@@ -228,6 +234,8 @@ class RuleExtractor:
         # a range counts by its lower bound ("3-5 years" -> 3).
         years = [int(y) for y in YEARS.findall(MAX_EXPERIENCE.sub("", ad)) if int(y) <= 15]
         ceilings = [int(n) / (12 if unit.lower().startswith("month") else 1) for n, unit in MAX_EXPERIENCE.findall(ad)]
+        if NEW_GRAD.search(title) or GRADUATED_RECENTLY.search(ad):
+            ceilings.append(1)  # a new-grad role is for people with about a year of work at most
         return JobRequirements(
             title=title,
             min_years=max(years) if years else None,
