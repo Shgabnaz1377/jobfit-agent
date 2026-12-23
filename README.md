@@ -141,9 +141,9 @@ listing -> form, dry run, real submit, required-nationality skip, CAPTCHA.
 
 ## Real job ads: where it is wrong
 
-168 real postings from 22-23 December 2026 (Ashby, Greenhouse and Lever boards: ElevenLabs,
+182 real postings from 22-23 December 2026 (Ashby, Greenhouse and Lever boards: ElevenLabs,
 Supabase, LangChain, Cohere, Mollie, GitLab, Adyen, Figma, Neo4j, Elastic, Stripe,
-Celonis, MongoDB, Canonical, SumUp, Monzo, Dataiku, Vercel, Pigment, Palantir, Granola, Baseten, Quantexa, Wayve, n8n, Resend, Writer, Deliveroo, GoCardless, Intercom and others), each
+Celonis, MongoDB, Canonical, SumUp, Monzo, Dataiku, Vercel, Pigment, Palantir, Granola, Baseten, Quantexa, Wayve, n8n, Resend, Writer, Deliveroo, GoCardless, Intercom, Mollie, Satispay, Alan and others), each
 labelled high / medium / low fit for the CV by a person **before** the tool ran on
 it. Requirement lines are in `evals/golden/jobs_real.jsonl`.
 
@@ -166,12 +166,13 @@ seen**, once. Each row below is that first, untuned run.
 | Fresh batch 11 (non-senior, Greenhouse / Ashby / Lever), after the batch 10 fixes | 14 | 10 (71%) | 1 | 0 |
 | Fresh batch 12 (non-senior, Ashby: AI start-ups, many sales / support / platform roles), after the batch 11 fixes | 15 | 7 (47%) | 3 | 0 |
 | Fresh batch 13 (non-senior, Greenhouse: Deliveroo, GoCardless, Intercom...), after the batch 12 fixes | 14 | 8 (57%) | 3 | 0 |
+| Fresh batch 14 (non-senior, Ashby: Dust, Supabase, Mollie and Satispay in Milan, Alan...), after the batch 13 fixes | 14 | 6 (43%) | 4 | 0 |
 
-All 168 with today's code (it has seen all of them, so this is optimistic):
-76% same verdict, 12% unclear, 0% badly wrong.
+All 182 with today's code (it has seen all of them, so this is optimistic):
+74% same verdict, 13% unclear, 0% badly wrong.
 
-**What matters for sending on its own:** across all 168 ads, it called 12 "high". The
-person rated 4 of those high, 8 medium and **none low**. So an unattended "high" has so far
+**What matters for sending on its own:** across all 182 ads, it called 13 "high". The
+person rated 4 of those high, 9 medium and **none low**. So an unattended "high" has so far
 never been a job the person would not apply to, but it is generous: most are only medium.
 Of the person's low ratings, none was called high.
 
@@ -187,7 +188,12 @@ it had seen, so the next batch will tell if it holds). It held on batch 13: it f
 Fixes from batch 13: "(we use Go, Ruby/Rails, Python, Scala, and Rust)" describes the team's stack,
 so it no longer means "you lack four main languages"; a "New Grad" title (or "graduated within
 the last year") now caps the experience at about one year, so a CV with three years gets "low".
-No older verdict changed. Batch 12 also shows the
+No older verdict changed.
+
+Fixes from batch 14: the job-title rule held again (it fired on three pre-sales / developer
+relations ads, all right). "Fließendes Deutsch (C1)" is now read as requiring German (languages
+are also recognised by their own names: Deutsch, français, italiano, español...); "TypeScript, Rust
+(not a requirement)" no longer makes Rust a must-have. One older verdict moved, to the person's. Batch 12 also shows the
 limit of rules: sales (GTM), solutions and platform roles written as prose stay "unclear" or
 "medium" where a person says low; that needs reading the meaning, not more keywords.
 
@@ -223,7 +229,7 @@ the model hosts are not reachable from this build environment, so it was not tri
 **Where the rules stop:** after seven rounds the first-run score on unseen ads swings
 between 25% and 70% and is not trending up. Each fix is real, but the next batch
 always brings words the vocabulary has never seen. The next step is LLM extraction
-(`--llm`, already built and unit-tested) measured on these same 168 ads, not more rules.
+(`--llm`, already built and unit-tested) measured on these same 182 ads, not more rules.
 
 What changed between batches, and why:
 
@@ -265,7 +271,7 @@ filter with reasons, not as the decision.
 
 - **Synonyms outside the vocabulary.** "teaching and mentoring" does not find "Taught Python"; "models call our internal tools" is not recognised as agents. A hosted embedding model behind the `Embedder` protocol should fix the first; the retrieval eval will show if it does.
 - **LLM mode has no published eval numbers yet.** It is covered by unit tests with fake clients; `python -m evals.run --llm` runs it with an `ANTHROPIC_API_KEY`.
-- **Fit labels are one person's judgement** on 168 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
+- **Fit labels are one person's judgement** on 182 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
 
 ## Run it
 

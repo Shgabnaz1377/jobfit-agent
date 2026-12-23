@@ -24,7 +24,7 @@ NICE_MARKERS = re.compile(
     r"nice[ -]to[ -]have|bonus|a plus|is a plus|preferred|nice-to-haves|good to have|plus:|"
     r"preferenzial|gradit|apprezzat|costituisce titolo|è un plus|un plus|opzional|facoltativ|"
     r"souhaité|un atout|von vorteil|wünschenswert|not required|helpful|even better|beneficial|"
-    r"not mandatory|ideally|desirable|(do not|don't|no) (expect|need) (any )?prior knowledge|"
+    r"not mandatory|not a requirement|ideally|desirable|(do not|don't|no) (expect|need) (any )?prior knowledge|"
     r"get up to speed|we will (teach|train) you",
     re.IGNORECASE,
 )
@@ -96,7 +96,12 @@ ANY_OF = re.compile(r"one or more|one of|at least one|any (of|modern)|such as|e\
 HUMAN_LANGUAGES = ("german", "french", "spanish", "dutch", "italian", "english", "portuguese", "polish",
                    "swedish", "danish", "norwegian", "finnish", "japanese", "mandarin", "arabic", "turkish")
 LANG_REQUIRED = re.compile(r"fluen|native|proficien|business|level|written and spoken|spoken and written|"
-                           r"\bmust\b|required|\b[bc][12]\b|language skills|skills in", re.IGNORECASE)
+                           r"\bmust\b|required|\b[bc][12]\b|language skills|skills in|fließend|fliessend|courant|"
+                           r"richiest|obligatoire|erforderlich|requerido", re.IGNORECASE)
+# The same languages as their own speakers write them ("Fließendes Deutsch (C1)").
+NATIVE_NAMES = {"german": r"deutsch", "english": r"englisch|anglais|inglese|ingl[eé]s", "french": r"fran[cç]ais|franz[öo]sisch|francese",
+                "italian": r"italiano|italienisch|italien\b", "spanish": r"espa[nñ]ol|spanisch|spagnolo|espagnol",
+                "dutch": r"nederlands|niederl[äa]ndisch", "portuguese": r"portugu[eê]s", "polish": r"polski|polnisch"}
 
 
 # "professionals with up to 18 months of experience", "no more than 2 years": an entry-level ceiling.
@@ -168,7 +173,9 @@ class RuleExtractor:
             parts = [p for p in CLAUSE_SPLIT.split(outside) if p.strip()]
             nice_parts = [p for p in parts if NICE_MARKERS.search(p)]
             split_marker = 0 < len(nice_parts) < len(parts)
-            optional = in_nice_block or (bool(nice_parts) and not split_marker)
+            optional = in_nice_block or (bool(nice_parts) and not split_marker) or any(
+                NICE_MARKERS.search(part) and not find_skills(part, include_weak=False)
+                for part in re.findall(r"\(([^)]*)\)", stripped))  # "TypeScript, Rust (not a requirement)"
             # "(EKS preferred)" makes EKS optional, but not a skill also named outside the brackets.
             nice_text = [part for part in re.findall(r"\(([^)]*)\)", stripped) if NICE_MARKERS.search(part)]
             plain_text = re.sub(r"\([^)]*\)", "", outside)
@@ -186,7 +193,10 @@ class RuleExtractor:
                 tool_lines.append(sorted(named))
             if not optional and LANG_REQUIRED.search(stripped):
                 languages += [lang for lang in HUMAN_LANGUAGES
-                              if re.search(rf"\b{lang}\b", stripped, re.IGNORECASE) and lang not in languages]
+                              if (re.search(rf"\b{lang}\b", stripped, re.IGNORECASE)
+                                  or (lang in NATIVE_NAMES and re.search(rf"\b({NATIVE_NAMES[lang]})", stripped,
+                                                                         re.IGNORECASE)))
+                              and lang not in languages]
             line_years = [int(y) for y in YEARS.findall(stripped) if int(y) <= 15]
             if not optional:
                 role_years += [(int(n), phrase.strip()) for n, phrase in ROLE_YEARS.findall(stripped) if int(n) <= 15]

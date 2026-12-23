@@ -246,3 +246,15 @@ def test_team_stack_list_and_new_grad():
     grad = JF.extractor.extract("Software Engineer, New Grad\nRequirements:\n- Python and PostgreSQL\n")
     assert grad.max_years == 1
     assert JF.extractor.extract("Backend Engineer\nRequirements:\n- Python\n").max_years is None
+
+
+def test_languages_named_in_their_own_language_and_bracket_only_markers():
+    """Doctolib Berlin (batch 14): 'Fließendes Deutsch (C1)' is a German requirement. Dust (batch 14):
+    'TypeScript, Rust (not a requirement; ...)' makes the whole line optional."""
+    de = JF.extractor.extract("Engineer\nAnforderungen:\n- Fließendes Deutsch (C1) und Englisch (mind. B2)\n")
+    assert "german" in de.languages
+    it = JF.extractor.extract("Sviluppatore\nRequisiti:\n- Ottima conoscenza dell'inglese, richiesto\n")
+    assert "english" in it.languages
+    dust = JF.extractor.extract("Engineer\nStack:\n- Programming languages: TypeScript, Rust (not a requirement; "
+                                "we're open to other languages).\n")
+    assert not any(r.must_have for r in dust.requirements)
