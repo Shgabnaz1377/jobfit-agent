@@ -95,7 +95,8 @@ jobfit run --limit 5 --submit        # submit the ones where every required fiel
 | Field it can answer | Fills it from a profile fact, a CV line or the grounded letter, and logs the source |
 | CV upload | Italian ad -> Italian CV, otherwise English |
 | "Years of X" not in the profile | Leaves it, reports "needs you". Never guesses a number |
-| Form **requires** nationality, birth date, gender... | Skips the whole job, logs why |
+| Form **requires** nationality, citizenship, birth date, ethnicity... | Skips the whole job, logs why |
+| Form requires pronouns or gender | Never filled; the job waits for you ("needs you") |
 | CAPTCHA, login, e-mailed code | Stops, reports "needs you" with the link |
 | Anything required still open | Does not submit, even with `--submit` |
 | Searchable dropdowns (Greenhouse, Ashby) | Types the answer and picks a real option; no match -> "needs you" |
@@ -120,8 +121,11 @@ jobfit daily --submit --limit 10     # new ads only -> apply -> reports/2026-12-
   what was skipped and why, and the other new ads with their verdicts. It stays next to
   your config; nothing is published.
 
-Checked on six real forms (Elastic, Monzo on Greenhouse; Pigment, Musixmatch on Lever;
-Photoroom, Temporal on Ashby), reading fields only. They found: Lever's custom questions
+Checked on seven real forms (Elastic, Monzo on Greenhouse; Pigment, Musixmatch on Lever;
+Photoroom, Temporal, Sentry on Ashby), reading fields only. Sentry showed that "race
+conditions" (and "tracing") matched the protected-question list; fixed. A required pronouns
+field is never filled and leaves the job for you; only required questions about origin
+(nationality, citizenship, birth date, ethnicity...) skip the job. They found: Lever's custom questions
 hide the question text in a card label; 'ral' (Italian for salary) matched inside 'Temporal';
 'Preferred First & Last Name' was read as the last name; yes/no questions and questions
 about what you want got CV drafts. All fixed and tested. Elastic was skipped because a required question asks for

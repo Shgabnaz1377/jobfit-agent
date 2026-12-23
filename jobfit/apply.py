@@ -35,7 +35,7 @@ Action = Literal["fill", "attach", "ask", "refuse"]
 PROTECTED = re.compile(
     r"nationalit|citizenship|cittadinanza|nazionalit|passport|country of (birth|origin)|"
     r"place of birth|luogo di nascita|date of birth|birth ?date|data di nascita|\bage\b|"
-    r"gender|sesso|ethnic|race|religio|marital|pregnan|disabilit|sexual orientation|veteran|"
+    r"gender|sesso|ethnic|\brac(e|ial)\b(?!\s+condition)|religio|marital|pregnan|disabilit|sexual orientation|veteran|"
     r"transgender|neurodiver|hispanic|latin[oa]|pronoun",
     re.IGNORECASE,
 )

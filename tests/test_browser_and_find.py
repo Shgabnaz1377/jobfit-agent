@@ -246,3 +246,24 @@ def test_lever_custom_question_labels_are_read_from_the_card(applier):
     by = {d["label"]: d for d in r.decisions}
     assert by["Are you eligible to work in Italy?"]["value"] == "Yes"
     assert by["Is the salary range in line with your expectations?"]["action"] == "ask"
+
+
+def test_real_form_sentry_race_conditions_and_required_pronouns():
+    """Sentry (Ashby): 'race conditions' is not a question about race; a required pronouns field
+    is never filled and leaves the application for the person, but does not skip the job."""
+    from jobfit.apply import ApplyAgent, FormField
+    from jobfit.browser import KIND_TO_TYPE, required_protected
+
+    fields = json.loads((Path(__file__).parent / "fixtures" / "real_forms" / "sentry-size.json").read_text())
+    agent = ApplyAgent(JF, profile())
+    rep = JF.analyze(AD)
+    pipeline_q = next(f for f in fields if f["label"].startswith("Describe a time"))
+    d = agent.decide(FormField(id="x", label=pipeline_q["label"], type="textarea", required=True), rep)
+    assert "Protected" not in d.reason
+    pron = next(f for f in fields if f["label"] == "Pronouns")
+    assert agent.decide(FormField(id="p", label="Pronouns", type=KIND_TO_TYPE.get(pron["kind"], pron["kind"]),
+                                  required=True), rep).action != "fill"
+    assert required_protected(fields) == []
+    assert required_protected([{"label": "Nationality", "required": True}]) == ["Nationality"]
+    assert not agent.decide(FormField(id="t", label="Experience with tracing infrastructure (OpenTelemetry)"),
+                            rep).reason.startswith("Protected")

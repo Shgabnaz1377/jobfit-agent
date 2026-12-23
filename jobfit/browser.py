@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Self
 
-from .apply import PROTECTED, ApplyAgent, Decision, FormField, Profile
+from .apply import ApplyAgent, Decision, FormField, Profile
 from .pipeline import JobFit
 
 log = logging.getLogger(__name__)
@@ -152,9 +152,19 @@ class ApplyResult:
         return json.dumps(self.__dict__, ensure_ascii=False)
 
 
+# Where someone comes from: a job whose form insists on it is skipped. Other protected
+# questions (pronouns, gender...) are never filled either, but a required one only leaves the
+# application waiting for the person, who decides whether to answer.
+ORIGIN = re.compile(
+    r"nationalit|citizenship|cittadinanza|nazionalit|passport|country of (birth|origin)|place of birth|"
+    r"luogo di nascita|date of birth|birth ?date|data di nascita|\bage\b|ethnic|\brac(e|ial)\b(?!\s+condition)|religio",
+    re.IGNORECASE,
+)
+
+
 def required_protected(fields: list[dict[str, Any]]) -> list[str]:
-    """Labels of required questions we never answer (nationality, citizenship, birth date...)."""
-    return [f["label"] for f in fields if f["required"] and PROTECTED.search(f["label"] or "")]
+    """Labels of required questions about origin (nationality, citizenship, birth date...)."""
+    return [f["label"] for f in fields if f["required"] and ORIGIN.search(f["label"] or "")]
 
 
 class BrowserApplier:
