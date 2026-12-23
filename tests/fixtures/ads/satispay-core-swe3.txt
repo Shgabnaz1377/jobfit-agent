@@ -1,0 +1,20 @@
+Software Engineer III, Backend - Core Domain
+What you'll be doing
+- Engineer core platform domains: design and evolve our systems such as the Transaction Ledger.
+Who we're looking for
+
+This role needs someone who is a problem-solver, loves teamwork, and gets things done with curiosity and readiness for real ownership.
+
+ - Experience - At least 3 years of experience as a Backend Engineer, with a proven track record of building and maintaining scalable microservices.
+
+ - Technical Foundations - Deep expertise in Java and Spring Boot, with a solid understanding of distributed systems and external dependencies like banking APIs.
+
+ - Cloud Awareness - Good exposure to cloud environments (AWS is a plus) and relational databases (PostgreSQL).
+
+ - Reliability Mindset - Deep care for system health, data integrity, and clean business logic, with comfort in debugging complex service issues.
+
+ - Communication - Ability to communicate technical concepts clearly and collaborate effectively with both technical and non-technical peers.
+
+ - Passion and language proficiency - Passionate about FinTech and fluent in English.
+
+Don't worry if you don't tick every box. We believe in the power of different viewpoints and strengths.

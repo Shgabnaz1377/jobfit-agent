@@ -201,6 +201,14 @@ are also recognised by their own names: Deutsch, français, italiano, español..
 limit of rules: sales (GTM), solutions and platform roles written as prose stay "unclear" or
 "medium" where a person says low; that needs reading the meaning, not more keywords.
 
+A dry run of the next day's search (65 real boards, 41 matching ads, scored in the browser demo
+with the same code) found two "high" calls that would have been sent without the person:
+Satispay "Software Engineer III, Backend" ("Deep expertise in Java and Spring Boot, with ...
+dependencies like banking APIs": the word "like" made Java one alternative among several) and
+Supabase "FinOps Engineer" (cloud cost work). Both fixed: "like / such as / e.g." now only offers
+alternatives for what follows it; FinOps joins the other-work titles; "Director" and "VP" titles
+count as senior. No verdict on the labelled ads changed.
+
 Fixes from batch 9: "3+ years of software engineering, with TypeScript" no longer means 3 years
 of TypeScript; "(EKS preferred)" no longer makes Kubernetes optional; Vue at a job now proves
 JavaScript and PostgreSQL proves SQL; "deep hands-on X" with only a related skill is low.

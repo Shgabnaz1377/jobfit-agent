@@ -1,0 +1,16 @@
+FinOps Engineer
+You Might Be a Good Fit If You
+
+ - Have strong AWS expertise and working GCP knowledge, including pricing models, billing structures, and cost optimization mechanics.
+
+ - Have automation and scripting skills: Python, Terraform/ pulumi, Lambda, or Bash
+
+ - Are comfortable with cost/billing tooling: AWS Cost Explorer, Cost & Usage Reports, GCP Billing Reports, and BI/dashboarding (we use Hex).
+
+ - Have experience with, or are comfortable picking up, Linear and Notion as the system of record for tracking and documenting FinOps work.
+
+ - Experience with a dedicated cloud cost management platform (e.g. CloudZero, Vantage, or similar) is a plus, not required.
+
+ - Can analyze cost data and present it clearly to both technical and non-technical audiences.
+
+ - Have prior experience in a FinOps, cloud cost management, or cloud governance role.

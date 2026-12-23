@@ -81,7 +81,8 @@ PRODUCTION = re.compile(
     r"\d+\s*\+?\)?\s*(years|anni)|track record|in produzione",
     re.IGNORECASE,
 )
-SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|principal|head of|expert)\b", re.IGNORECASE)
+SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|principal|head of|expert|director|vp|vice president)\b",
+                    re.IGNORECASE)
 YEARS = re.compile(
     r"\(?(\d{1,2})(?:\s*(?:-|–|to|a)\s*\d{1,2})?\s*\+?\)?\s*(?:years|yrs|anni|ans|jahre)", re.IGNORECASE)
 
@@ -91,6 +92,9 @@ NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, 
 _WORD_YEARS = re.compile(r"\b(" + "|".join(NUMBER_WORDS) + r")\b(?=\s*\+?\s*(?:\(\d+\+?\)\s*)?(?:years|yrs))",
                          re.IGNORECASE)
 # "one or more languages: Java, Python, Go", "in Go, Java or C++": any one of them is enough.
+# Markers that offer examples for what follows them ("tools such as Airflow or dbt").
+EXAMPLES_MARKER = re.compile(r"\b(such as|like|e\.g\.|for example|including)\b", re.IGNORECASE)
+ALTERNATIVES = re.compile(r"\bor\b|and/or|one of|any of|at least one|one or more", re.IGNORECASE)
 ANY_OF = re.compile(r"one or more|one of|at least one|any (of|modern)|such as|e\.g\.|like\b|\bor\b|and/or|etc",
                     re.IGNORECASE)
 HUMAN_LANGUAGES = ("german", "french", "spanish", "dutch", "italian", "english", "portuguese", "polish",
@@ -205,9 +209,15 @@ class RuleExtractor:
             per_skill_years = (max(line_years) if line_years and 0 < len(skills_here) <= 3
                                and not GENERAL_YEARS.search(stripped) else None)
             any_of = None
-            if len(skills_here) >= 2 and ANY_OF.search(stripped):
+            group_skills = set(skills_here)
+            if (ex := EXAMPLES_MARKER.search(stripped)) and not ALTERNATIVES.search(stripped[:ex.start()]):
+                # "Java and Spring Boot, with ... dependencies like banking APIs": "like" offers
+                # alternatives for what follows it, not for Java named before it.
+                group_skills = set(find_skills(stripped[ex.start():], include_weak=False))
+            if len(group_skills) >= 2 and ANY_OF.search(stripped):
                 group += 1
                 any_of = group
+            line_group = any_of
             is_req_line = (in_req_block if has_req_heading else bool(REQ_WORDS.search(stripped)))
             if is_req_line and len(stripped.split()) >= 3:
                 if skills_here or YEARS.search(stripped):
@@ -221,6 +231,7 @@ class RuleExtractor:
                         found[skill].production = True
             for skill in skills_here:
                 opt = optional or skill in optional_inside
+                any_of = line_group if skill in group_skills else None
                 if skill in found:
                     # Seen as a must-have anywhere -> stays a must-have.
                     if not opt:

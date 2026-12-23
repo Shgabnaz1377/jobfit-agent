@@ -258,3 +258,18 @@ def test_languages_named_in_their_own_language_and_bracket_only_markers():
     dust = JF.extractor.extract("Engineer\nStack:\n- Programming languages: TypeScript, Rust (not a requirement; "
                                 "we're open to other languages).\n")
     assert not any(r.must_have for r in dust.requirements)
+
+
+def test_preview_false_highs_from_the_real_boards():
+    """Found by running the next day's search ahead of time (23 Dec): both would have been sent
+    without the person. Satispay: 'Deep expertise in Java and Spring Boot, with ... dependencies like
+    banking APIs' made Java one of several alternatives because of 'like'. Supabase FinOps: cloud cost work."""
+    from pathlib import Path
+
+    ads = Path(__file__).parent / "fixtures" / "ads"
+    sat = JF.analyze((ads / "satispay-core-swe3.txt").read_text())
+    assert sat.verdict == "low" and "java" in sat.verdict_reason.lower()
+    assert JF.analyze((ads / "supabase-finops.txt").read_text()).verdict == "low"
+    reqs = JF.extractor.extract("Engineer\nRequirements:\n- Experience with orchestration tools such as Airflow or dbt\n")
+    assert all(r.any_of for r in reqs.requirements)
+    assert JF.extractor.extract("Director of Engineering\nRequirements:\n- Python\n").senior
