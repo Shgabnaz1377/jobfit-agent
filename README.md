@@ -155,6 +155,11 @@ seen**, once. Each row below is that first, untuned run.
 All 111 with today's code (it has seen all of them, so this is optimistic):
 74% same verdict, 11% unclear, 0% badly wrong.
 
+**What matters for sending on its own:** across all 111 ads, it called 11 "high". The
+person rated 4 of those high, 7 medium and **none low**. So an unattended "high" has so far
+never been a job the person would not apply to, but it is generous: most are only medium.
+Of the 78 ads the person rated low, it called 66 low, 8 medium and 4 unclear.
+
 Fixes from batch 9: "3+ years of software engineering, with TypeScript" no longer means 3 years
 of TypeScript; "(EKS preferred)" no longer makes Kubernetes optional; Vue at a job now proves
 JavaScript and PostgreSQL proves SQL; "deep hands-on X" with only a related skill is low.

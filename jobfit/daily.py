@@ -97,7 +97,11 @@ def report_markdown(day: DailyResult) -> str:
     rest = [j for j in day.new if j.url not in applied_to and j not in day.already]
     if rest:
         out += [f"## Other new ads ({len(rest)})", ""]
-        out += [f"- {j.verdict} {j.score:.0f} · **{j.company}**: [{j.title}]({j.url}) · {j.reason}" for j in rest]
+        for j in rest:
+            out.append(f"- {j.verdict} {j.score:.0f} · **{j.company}**: [{j.title}]({j.url}) · {j.reason}")
+            if j.verdict == "unclear":
+                # The lines it could not read: what a person (or an LLM) should judge.
+                out += [f"  - not understood: {line}" for line in j.unread]
     return "\n".join(out) + "\n"
 
 

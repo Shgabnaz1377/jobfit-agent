@@ -109,6 +109,7 @@ class Job:
     score: float = 0
     reason: str = ""
     gaps: list[str] = field(default_factory=list)
+    unread: list[str] = field(default_factory=list)
 
 
 def greenhouse(board: str, fetch: Fetch = _fetch_json) -> list[Job]:
@@ -153,6 +154,7 @@ def find(boards: dict[str, list[str]], jf: JobFit, title: str = "", location: st
     for j in jobs:
         r = jf.analyze(f"{j.title}\n{j.text}", with_letter=False)
         j.verdict, j.score, j.reason, j.gaps = r.verdict, r.score, r.verdict_reason, r.gaps
+        j.unread = list(getattr(r, "unread", []))[:6]
     jobs = [j for j in jobs if j.verdict not in skip]
     return sorted(jobs, key=lambda j: (rank[j.verdict], -j.score))
 
