@@ -194,3 +194,26 @@ def test_browser_fetch_reads_json_with_real_chrome(tmp_path):
     finally:
         bf.close()
         srv.shutdown()
+
+
+def test_real_form_temporal_ashby_names_and_company_names_in_labels():
+    """Temporal (Ashby): 'Preferred First & Last Name' is the full name, and 'How did you hear
+    about Temporal?' must not match 'ral' (Italian for salary) inside 'Temporal'."""
+    from jobfit.apply import ApplyAgent, FormField
+
+    agent = ApplyAgent(JF, profile().model_copy(update={"salary": "40000", "city": "Padova, Italy"}))
+    rep = JF.analyze(AD)
+    fields = json.loads((Path(__file__).parent / "fixtures" / "real_forms" / "temporal-sdk.json").read_text())
+    by = {f["label"][:30]: f for f in fields}
+
+    def dec(prefix):
+        f = next(v for k, v in by.items() if k.startswith(prefix))
+        return agent.decide(FormField(id=f["id"], label=f["label"], type=f["kind"] if f["kind"] != "combobox" else "select",
+                                      options=f["options"], required=f["required"]), rep)
+
+    assert dec("Preferred First").value == "Ada Lovelace"
+    assert dec("How did you hear").action == "ask"
+    assert dec("Preferred Pronouns").action != "fill"
+    auth = dec("Are you legally")
+    assert auth.action == "fill" and auth.value.startswith("Yes, and I will not require")
+    assert agent.decide(FormField(id="n", label="Nome e cognome"), rep).value == "Ada Lovelace"

@@ -106,7 +106,8 @@ class ApplicationPlan(BaseModel):
 
 # label keywords -> (profile attribute, human name of the source)
 PROFILE_FIELDS: list[tuple[str, str]] = [
-    (r"first name|nome\b", "first_name"),
+    (r"first (&|and) last name|full name|nome e cognome", "full_name"),
+    (r"first name|\bnome\b", "first_name"),
     (r"last name|surname|family name|cognome", "last_name"),
     (r"full name|^name$|your name|nome e cognome", "full_name"),
     (r"e-?mail", "email"),
@@ -117,7 +118,7 @@ PROFILE_FIELDS: list[tuple[str, str]] = [
     (r"sponsor", "needs_sponsorship"),
     (r"authori[sz]ed to work|right to work|work permit|eligible to work|autorizzat", "work_authorization"),
     (r"start date|notice period|available to start|when can you start|disponibilit", "start_date"),
-    (r"salary|compensation|ral\b|retribuzione", "salary"),
+    (r"salary|compensation|\bral\b|retribuzione", "salary"),
     (r"^country\b|country of residence|^paese", "country"),
     (r"current (company|employer)|azienda attuale", "current_company"),
     (r"city|location|where are you based|città|residenza", "city"),
