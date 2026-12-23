@@ -97,6 +97,7 @@ jobfit run --limit 5 --submit        # submit the ones where every required fiel
 | "Years of X" not in the profile | Leaves it, reports "needs you". Never guesses a number |
 | Form **requires** nationality, citizenship, birth date, ethnicity... | Skips the whole job, logs why |
 | Form requires pronouns or gender | Never filled; the job waits for you ("needs you") |
+| "Authorized to work in the country you applied for?" | Answered only if the job is in a place listed in `authorized_in`; otherwise left for you |
 | CAPTCHA, login, e-mailed code | Stops, reports "needs you" with the link |
 | Anything required still open | Does not submit, even with `--submit` |
 | Searchable dropdowns (Greenhouse, Ashby) | Types the answer and picks a real option; no match -> "needs you" |
@@ -121,9 +122,10 @@ jobfit daily --submit --limit 10     # new ads only -> apply -> reports/2026-12-
   what was skipped and why, and the other new ads with their verdicts. It stays next to
   your config; nothing is published.
 
-Checked on seven real forms (Elastic, Monzo on Greenhouse; Pigment, Musixmatch on Lever;
+Checked on eight real forms (Elastic, Monzo, Figma on Greenhouse; Pigment, Musixmatch on Lever;
 Photoroom, Temporal, Sentry on Ashby), reading fields only. Sentry showed that "race
-conditions" (and "tracing") matched the protected-question list; fixed. A required pronouns
+conditions" (and "tracing") matched the protected-question list; fixed. Figma (London) showed that
+a work-permit "Yes" for Italy was being given for a UK job; now it depends on the job's country. A required pronouns
 field is never filled and leaves the job for you; only required questions about origin
 (nationality, citizenship, birth date, ethnicity...) skip the job. They found: Lever's custom questions
 hide the question text in a card label; 'ral' (Italian for salary) matched inside 'Temporal';
