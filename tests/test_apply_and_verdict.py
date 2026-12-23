@@ -59,6 +59,21 @@ def test_a_plus_in_parentheses_only_marks_that_skill_optional():
     assert must["java"] is True
 
 
+def test_a_plus_only_covers_its_own_sentence():
+    """Cohere ML Ops (batch 12): 'Enough Linux and Kubernetes to debug production systems. Experience
+    operating a GPU cluster is a plus.' made Kubernetes optional too."""
+    reqs = JF.extractor.extract("Engineer\nRequirements:\n- Enough Linux and Kubernetes to debug production "
+                                "systems. Experience operating a GPU cluster is a plus.\n"
+                                "- 2+ years with Python, ideally with Django or FastAPI\n"
+                                "- Experience with e.g. Docker. Terraform is a plus.\n")
+    must = {r.skill: r.must_have for r in reqs.requirements}
+    assert must["kubernetes"] and must["linux"] and not must["gpu"]
+    assert must["python"] and not must["django"] and not must["fastapi"]
+    assert must["docker"] and not must["terraform"]
+    whole = JF.extractor.extract("Engineer\nRequirements:\n- Kubernetes is a plus.\n")
+    assert not whole.requirements[0].must_have
+
+
 def test_italian_nice_to_have_and_year_ranges():
     it = JF.extractor.extract("Python Engineer\nRequisiti\n- Almeno 3 anni con Python e Django\n"
                               "- Costituisce titolo preferenziale la conoscenza di Flask\n")

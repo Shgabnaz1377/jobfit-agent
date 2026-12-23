@@ -106,6 +106,10 @@ def _numbers_as_digits(text: str) -> str:
     return _WORD_YEARS.sub(lambda m: str(NUMBER_WORDS[m.group(1).lower()]), text)
 
 
+# Sentence ends, and ", ideally/preferably ..." tails, inside one requirement line.
+CLAUSE_SPLIT = re.compile(r"(?<=[a-z0-9)][.;!?])\s+(?=[A-Z])|,\s*(?=(?i:ideally|preferably)\b)")
+
+
 class Extractor(Protocol):
     def extract(self, ad: str) -> JobRequirements: ...
 
@@ -153,11 +157,20 @@ class RuleExtractor:
                 continue
             # "(AWS is a plus)" makes AWS optional, not the whole line.
             outside = re.sub(r"\([^)]*\)", "", stripped)
-            optional = in_nice_block or bool(NICE_MARKERS.search(outside))
+            # "Linux and Kubernetes to debug production. A GPU cluster is a plus." -> only the GPU part is
+            # optional: a marker counts for its own sentence (or the ", ideally ..." tail), not the whole line.
+            parts = [p for p in CLAUSE_SPLIT.split(outside) if p.strip()]
+            nice_parts = [p for p in parts if NICE_MARKERS.search(p)]
+            split_marker = 0 < len(nice_parts) < len(parts)
+            optional = in_nice_block or (bool(nice_parts) and not split_marker)
             # "(EKS preferred)" makes EKS optional, but not a skill also named outside the brackets.
-            optional_inside = {sk for part in re.findall(r"\(([^)]*)\)", stripped)
-                               if NICE_MARKERS.search(part) for sk in find_skills(part, include_weak=False)
-                               } - set(find_skills(outside, include_weak=False))
+            nice_text = [part for part in re.findall(r"\(([^)]*)\)", stripped) if NICE_MARKERS.search(part)]
+            plain_text = re.sub(r"\([^)]*\)", "", outside)
+            if split_marker:
+                nice_text += nice_parts
+                plain_text = " ".join(p for p in parts if not NICE_MARKERS.search(p))
+            optional_inside = {sk for part in nice_text for sk in find_skills(part, include_weak=False)
+                               } - set(find_skills(plain_text, include_weak=False))
             skills_here = find_skills(stripped, include_weak=False)
             if LANGUAGE_EXAMPLES.search(stripped):
                 from .score import MAIN_LANGUAGES
