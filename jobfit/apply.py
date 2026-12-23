@@ -136,7 +136,7 @@ PROFILE_FIELDS: list[tuple[str, str]] = [
     (r"^country\b|country of residence|^paese", "country"),
     (r"current (company|employer)|azienda attuale", "current_company"),
     (r"city|location|where are you based|città|residenza", "city"),
-    (r"languages?\b|lingue", "languages"),
+    (r"(?<!programming )(?<!coding )languages?\b(?! (have you|do you) (used|use|code|program|build))(?!.*\b(production|software|code|coding|framework))|lingue", "languages"),
 ]
 
 
@@ -244,9 +244,10 @@ class ApplyAgent:
             if attr in ("work_authorization", "needs_sponsorship") and p.authorized_in:
                 here = self._authorized_here(f.label)
                 if not here:
-                    where = self.job_location or "this job's country"
+                    named = PLACES.search(f.label)
+                    where = named.group(0) if named else self.job_location or "another country"
                     return Decision(**base, action="ask", reason=(
-                        f"Your profile covers work in {', '.join(p.authorized_in)}; the job is in {where}. "
+                        f"Your profile covers work in {', '.join(p.authorized_in)}; this asks about {where}. "
                         "Answer it yourself." if here is False else
                         "The form does not say which country; answer it yourself."))
             if attr == "first_name":

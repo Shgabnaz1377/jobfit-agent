@@ -122,10 +122,12 @@ jobfit daily --submit --limit 10     # new ads only -> apply -> reports/2026-12-
   what was skipped and why, and the other new ads with their verdicts. It stays next to
   your config; nothing is published.
 
-Checked on eight real forms (Elastic, Monzo, Figma on Greenhouse; Pigment, Musixmatch on Lever;
+Checked on nine real forms (Elastic, Monzo, Figma, Deliveroo on Greenhouse; Pigment, Musixmatch on Lever;
 Photoroom, Temporal, Sentry on Ashby), reading fields only. Sentry showed that "race
 conditions" (and "tracing") matched the protected-question list; fixed. Figma (London) showed that
-a work-permit "Yes" for Italy was being given for a UK job; now it depends on the job's country. A required pronouns
+a work-permit "Yes" for Italy was being given for a UK job; now it depends on the job's country.
+Deliveroo showed "Which programming languages have you used..." being answered with the spoken
+languages; fixed (it now gets a draft from the CV for you to review). A required pronouns
 field is never filled and leaves the job for you; only required questions about origin
 (nationality, citizenship, birth date, ethnicity...) skip the job. They found: Lever's custom questions
 hide the question text in a card label; 'ral' (Italian for salary) matched inside 'Temporal';

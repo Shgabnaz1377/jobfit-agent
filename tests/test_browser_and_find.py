@@ -291,3 +291,25 @@ def test_real_form_figma_work_permit_depends_on_the_job_country():
     from jobfit.browser import required_protected
 
     assert required_protected(fields) == []  # gender / veteran are optional there
+
+
+
+def test_real_form_deliveroo_programming_languages_and_uk_sponsorship():
+    """Deliveroo (Greenhouse): 'Which programming languages have you used...' was filled with the
+    spoken languages; 'visa sponsorship to work in the United Kingdom' was answered from an Italian
+    permit. Required race question: the job is skipped by rule."""
+    from jobfit.apply import ApplyAgent, FormField
+    from jobfit.browser import KIND_TO_TYPE, required_protected
+
+    fields = json.loads((Path(__file__).parent / "fixtures" / "real_forms" / "deliveroo-bi.json").read_text())
+    assert required_protected(fields)
+    agent = ApplyAgent(JF, profile().model_copy(update={"authorized_in": ["Italy"], "languages": "Italian, English"}))
+    rep = JF.analyze(AD)
+    by_label = {f["label"][:20]: agent.decide(FormField(id=f["id"], label=f["label"], options=f["options"],
+                                                         type=KIND_TO_TYPE.get(f["kind"], f["kind"]),
+                                                         required=f["required"]), rep) for f in fields}
+    prog = by_label["Which programming la"]
+    assert "Italian" not in (prog.value or "") and prog.action == "ask"
+    assert by_label["Do you require visa "].action == "ask"
+    spoken = agent.decide(FormField(id="x", label="Which languages do you speak?"), rep)
+    assert spoken.action == "fill" and "Italian" in spoken.value
