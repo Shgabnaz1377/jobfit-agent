@@ -48,7 +48,10 @@ class DailyResult:
 
 # "Remote - US", "Remote (United States)": remote, but not from where you can work.
 ELSEWHERE = re.compile(r"\b(us|usa|u\.s\.|united states|canada|latam|latin america|brazil|mexico|india|apac|"
-                       r"australia|americas|north america|singapore|japan|pacific|eastern time)\b",
+                       r"australia|americas|north america|singapore|japan|pacific|eastern time|argentina|colombia|chile|peru|"
+                       r"south africa|nigeria|kenya|philippines|vietnam|indonesia|pakistan|china|korea|"
+                       r"san francisco|bay area|san mateo|new york|nyc|seattle|austin|boston|chicago|toronto|"
+                       r"vancouver|montreal|los angeles|denver|atlanta)\b",
                        re.IGNORECASE)
 EUROPE = re.compile(r"europe|emea|\beu\b|\beea\b", re.IGNORECASE)
 # "must be legally eligible to work in France, Belgium, or Spain", "right to work in the U.K."

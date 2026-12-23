@@ -72,6 +72,8 @@ OTHER_WORK = [
      re.compile(r"security (engineer|analyst|research)|penetration|pentest|\bsoc\b|appsec", re.IGNORECASE)),
     ("site reliability", re.compile(r"site reliability|\bsre\b|reliability engineer", re.IGNORECASE),
      re.compile(r"site reliability|\bsre\b|on-?call", re.IGNORECASE)),
+    ("product management", re.compile(r"product manager|product owner", re.IGNORECASE),
+     re.compile(r"product manager|product owner", re.IGNORECASE)),
     ("recruiting", re.compile(r"recruit|talent (partner|acquisition)", re.IGNORECASE),
      re.compile(r"recruit|talent acquisition", re.IGNORECASE)),
     ("FinOps / cloud cost", re.compile(r"finops|cloud cost", re.IGNORECASE),
