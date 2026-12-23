@@ -133,7 +133,7 @@ listing -> form, dry run, real submit, required-nationality skip, CAPTCHA.
 
 ## Real job ads: where it is wrong
 
-111 real postings from 22-23 December 2026 (Ashby, Greenhouse and Lever boards: ElevenLabs,
+125 real postings from 22-23 December 2026 (Ashby, Greenhouse and Lever boards: ElevenLabs,
 Supabase, LangChain, Cohere, Mollie, GitLab, Adyen, Figma, Neo4j, Elastic, Stripe,
 Celonis, MongoDB, Canonical, SumUp, Monzo, Dataiku, Vercel, Pigment, Palantir, Granola, Baseten, Quantexa, Wayve and others), each
 labelled high / medium / low fit for the CV by a person **before** the tool ran on
@@ -154,18 +154,22 @@ seen**, once. Each row below is that first, untuned run.
 | Fresh batch 7 (small startups on Lever / Ashby), after the batch 6 fixes | 8 | 2 (25%) | 2 | 1 |
 | Fresh batch 8 (Ashby), no rule changes, used for the A/B below | 10 | 4 (40%) | 4 | 0 |
 | Fresh batch 9 (Ashby, Greenhouse, Lever; many senior roles, so easier) | 17 | 12 (71%) | 2 | 0 |
+| Fresh batch 10 (non-senior titles only, Greenhouse / Ashby), after the batch 9 fixes | 14 | 7 (50%) | 3 | 0 |
 
-All 111 with today's code (it has seen all of them, so this is optimistic):
-74% same verdict, 11% unclear, 0% badly wrong.
+All 125 with today's code (it has seen all of them, so this is optimistic):
+74% same verdict, 12% unclear, 0% badly wrong.
 
-**What matters for sending on its own:** across all 111 ads, it called 11 "high". The
+**What matters for sending on its own:** across all 125 ads, it called 11 "high". The
 person rated 4 of those high, 7 medium and **none low**. So an unattended "high" has so far
 never been a job the person would not apply to, but it is generous: most are only medium.
-Of the 78 ads the person rated low, it called 66 low, 8 medium and 4 unclear.
+Of the 89 ads the person rated low, it called 76 low, 8 medium and 5 unclear.
 
 Fixes from batch 9: "3+ years of software engineering, with TypeScript" no longer means 3 years
 of TypeScript; "(EKS preferred)" no longer makes Kubernetes optional; Vue at a job now proves
 JavaScript and PostgreSQL proves SQL; "deep hands-on X" with only a related skill is low.
+Fixes from batch 10: "3+ years in technical GTM" or "in developer support" is checked against
+the kinds of work the CV shows, not only its skills; "a language such as Java or Go" lists
+examples, so it no longer blocks.
 
 The first runs did **not** improve steadily: batches 4 and 5 came from bigger companies
 (Elastic, Stripe, Canonical) whose ads have patterns earlier batches never showed, and
@@ -189,7 +193,7 @@ the model hosts are not reachable from this build environment, so it was not tri
 **Where the rules stop:** after seven rounds the first-run score on unseen ads swings
 between 25% and 70% and is not trending up. Each fix is real, but the next batch
 always brings words the vocabulary has never seen. The next step is LLM extraction
-(`--llm`, already built and unit-tested) measured on these same 111 ads, not more rules.
+(`--llm`, already built and unit-tested) measured on these same 125 ads, not more rules.
 
 What changed between batches, and why:
 
@@ -231,7 +235,7 @@ filter with reasons, not as the decision.
 
 - **Synonyms outside the vocabulary.** "teaching and mentoring" does not find "Taught Python"; "models call our internal tools" is not recognised as agents. A hosted embedding model behind the `Embedder` protocol should fix the first; the retrieval eval will show if it does.
 - **LLM mode has no published eval numbers yet.** It is covered by unit tests with fake clients; `python -m evals.run --llm` runs it with an `ANTHROPIC_API_KEY`.
-- **Fit labels are one person's judgement** on 111 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
+- **Fit labels are one person's judgement** on 125 ads. Small sample, read the numbers as a regression alarm, not a benchmark.
 
 ## Run it
 

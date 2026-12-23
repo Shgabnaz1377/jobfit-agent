@@ -35,6 +35,20 @@ GENERAL_YEARS = re.compile(
 )
 DEEP = re.compile(r"\b(deep|expert|extensive|in-depth|advanced) (hands-on |knowledge|experience|expertise|understanding)",
                   re.IGNORECASE)
+# "3+ years in technical GTM", "3+ years of experience providing developer support": years in a
+# kind of work. Whether the CV shows that kind of work is checked when scoring.
+ROLE_YEARS = re.compile(
+    r"(\d+)\s*\+?\s*(?:-\s*\d+\s*)?years?(?:'| of)?\s*(?:of\s+)?"
+    r"(?:(?:professional|relevant|industry|hands-on|proven|work)\s+)?(?:experience\s+)?"
+    r"(?:in|as|of|with|providing|building|doing|working (?:in|as|on))\s+(?:an?\s+|the\s+)?([^.,;:()\n]{3,60})",
+    re.IGNORECASE,
+)
+# "Experience with a language such as Java or Go": the languages are examples, not demands.
+LANGUAGE_EXAMPLES = re.compile(
+    r"\b(an?|any|one|another|other) ((compiled|typed|strongly typed|backend|modern|general[- ]purpose|"
+    r"programming|object[- ]oriented|similar|lower[- ]level|systems) )*languages?\s*,?\s*\(?(such as|like|e\.?g\.?|for example)",
+    re.IGNORECASE,
+)
 REQ_HEADING = re.compile(
     r"good fit|great fit|requirement|qualification|must|bring|looking for|who you are|about you|you have|profile|"
     r"skills|nice[ -]to[ -]have|bonus|requisiti|what you need|good fit|cosa cerchiamo|"
@@ -122,6 +136,7 @@ class RuleExtractor:
             and REQ_HEADING.search(ln) for ln in ad.splitlines() if ln.strip())
         in_req_block = False
         unread: list[str] = []
+        role_years: list[tuple[int, str]] = []
         lines_read = 0
         for line in ad.splitlines():
             stripped = line.strip()
@@ -144,12 +159,18 @@ class RuleExtractor:
                                if NICE_MARKERS.search(part) for sk in find_skills(part, include_weak=False)
                                } - set(find_skills(outside, include_weak=False))
             skills_here = find_skills(stripped, include_weak=False)
+            if LANGUAGE_EXAMPLES.search(stripped):
+                from .score import MAIN_LANGUAGES
+
+                optional_inside |= {sk for sk in skills_here if sk in MAIN_LANGUAGES}
             if not optional and (named := named_terms(stripped) - {lang for lang in HUMAN_LANGUAGES}):
                 tool_lines.append(sorted(named))
             if not optional and LANG_REQUIRED.search(stripped):
                 languages += [lang for lang in HUMAN_LANGUAGES
                               if re.search(rf"\b{lang}\b", stripped, re.IGNORECASE) and lang not in languages]
             line_years = [int(y) for y in YEARS.findall(stripped) if int(y) <= 15]
+            if not optional:
+                role_years += [(int(n), phrase.strip()) for n, phrase in ROLE_YEARS.findall(stripped) if int(n) <= 15]
             # "3+ years of Python" binds to Python; "3+ years of software engineering, with TypeScript"
             # is a general number, already counted in min_years.
             per_skill_years = (max(line_years) if line_years and 0 < len(skills_here) <= 3
@@ -205,6 +226,7 @@ class RuleExtractor:
             languages=languages,
             tool_lines=tool_lines,
             max_years=min(ceilings) if ceilings else None,
+            role_years=role_years,
         )
 
 

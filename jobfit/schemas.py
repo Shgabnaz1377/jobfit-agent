@@ -38,6 +38,8 @@ class JobRequirements(BaseModel):
     tool_lines: list[list[str]] = Field(default_factory=list,
                                         description="Named technologies per must-have line (open vocabulary).")
     max_years: float | None = Field(default=None, description="Entry-level ceiling: 'up to 18 months' -> 1.5.")
+    role_years: list[tuple[int, str]] = Field(default_factory=list,
+                                              description="'3+ years in technical support' -> (3, 'technical support').")
     languages: list[str] = Field(default_factory=list, description="Human languages the ad requires, e.g. 'german'.")
 
     def skills(self) -> set[str]:

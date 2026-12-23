@@ -176,3 +176,25 @@ def test_deep_ask_with_only_a_related_skill_is_low_and_bracketed_preference_keep
     k8s = next(q for q in jf.extractor.extract(ad).requirements if q.skill == "kubernetes")
     assert k8s.must_have and k8s.deep
     assert jf.analyze(ad, with_letter=False).verdict == "low"
+
+
+def test_years_in_a_kind_of_work_the_cv_never_shows_is_low():
+    from jobfit.pipeline import JobFit
+
+    jf = JobFit(use_llm=False)
+    ad = ("GTM Engineer\nWho you are\n- 3+ years in a technical GTM, RevOps, or growth engineering role\n"
+          "- Solid SQL and Python, comfortable with REST APIs\n- Hands-on with LLM applications\n")
+    r = jf.analyze(ad, with_letter=False)
+    assert r.verdict == "low" and "GTM" in r.verdict_reason
+    # Years of a kind of work the CV does show are not a gap.
+    ok = jf.analyze("Backend Engineer\nRequirements\n- 2+ years of experience as a backend engineer\n- Python\n"
+                    "- Django\n- PostgreSQL\n", with_letter=False)
+    assert "no work of that kind" not in ok.verdict_reason
+
+
+def test_languages_given_as_examples_do_not_block():
+    from jobfit.pipeline import JobFit
+
+    jf = JobFit(use_llm=False)
+    reqs = jf.extractor.extract("SE\nRequirements\n- Experience with a language such as Java or Go\n- Python\n")
+    assert all(not q.must_have for q in reqs.requirements if q.skill in ("java", "go"))

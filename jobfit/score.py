@@ -21,8 +21,20 @@ from .terms import TermIndex
 YEARS_PENALTY = 0.7
 # A must-have in one of these that the CV lacks is a hard blocker: nobody is hired
 # to write Java every day on the strength of Python.
-MAIN_LANGUAGES = {"c", "java", "kotlin", "c#/.net", "go", "rust", "c++", "scala", "php", "ruby",
-                  "node.js", "typescript"}
+MAIN_LANGUAGES = {
+    "c",
+    "java",
+    "kotlin",
+    "c#/.net",
+    "go",
+    "rust",
+    "c++",
+    "scala",
+    "php",
+    "ruby",
+    "node.js",
+    "typescript",
+}
 MIN_COVERAGE = 0.5
 # Swapping one of these for a sibling is real ramp-up time, so a related-only match blocks "high".
 FRAMEWORKS = {"react", "vue", "angular", "django", "fastapi", "flask", "node.js", "pytorch", "spark"}
@@ -32,10 +44,44 @@ SPECIFIC = FRAMEWORKS | MAIN_LANGUAGES
 
 SENIOR_YEARS = 5
 
+# Words that say nothing about the kind of work ("5+ years of professional software engineering").
+GENERIC_WORK = {
+    "software", "engineering", "engineer", "engineers", "development", "developer", "developers", "technical",
+    "technology", "role", "roles", "environment", "environments", "fastpaced", "paced", "industry",
+    "experience", "professional", "production", "systems", "system", "handson", "similar", "related", "field",
+    "fields", "relevant", "building", "complex", "large", "growing", "designing", "maintaining", "equivalent",
+    "b2b", "deeply", "startup", "startups", "highgrowth", "team", "teams", "company", "companies", "product",
+    "products", "high", "growth", "scale", "work", "fulltime", "commercial", "strong", "understanding",
+    "focus", "with", "userfacing", "highperforming", "and", "the", "in", "of", "as", "to", "at", "on", "your",
+    "our", "or", "an", "a",
+}
 
-def verdict(score: float, matches: list[RequirementMatch], coverage: float,
-            years_note: str = "", reqs: JobRequirements | None = None,
-            cv_years: int | None = None, cv_languages: set[str] | None = None) -> tuple[str, str]:
+
+def role_gaps(reqs: JobRequirements, cv_text: str) -> list[str]:
+    """'3+ years in technical GTM' when the CV never mentions GTM -> a gap no skill list shows."""
+    cv = cv_text.lower().replace("-", "")
+    out = []
+    for n, phrase in reqs.role_years:
+        words = [
+            w
+            for w in re.findall(r"[a-z][a-z/+#.]+", phrase.lower().replace("-", ""))
+            if w not in GENERIC_WORK and len(w) > 2
+        ]
+        if n >= 2 and words and not any(re.search(r"\b" + re.escape(w[:6]), cv) for w in words):
+            out.append(f"{n}+ years in {phrase}")
+    return out
+
+
+def verdict(
+    score: float,
+    matches: list[RequirementMatch],
+    coverage: float,
+    years_note: str = "",
+    reqs: JobRequirements | None = None,
+    cv_years: int | None = None,
+    cv_languages: set[str] | None = None,
+    cv_text: str = "",
+) -> tuple[str, str]:
     """Turn the numbers into a decision, and say why. 'unclear' is a real answer."""
     must = _resolve_any_of([m for m in matches if m.requirement.must_have])
     if reqs is not None and reqs.languages and cv_languages is not None:
@@ -49,19 +95,30 @@ def verdict(score: float, matches: list[RequirementMatch], coverage: float,
             return "low", f"Senior role; the CV shows {cv_years} years"
         if reqs.min_years is not None and reqs.min_years - cv_years >= 2:
             return "low", f"Asks for {reqs.min_years}+ years; the CV shows {cv_years}"
-    blockers = [m.requirement.skill for m in must
-                if m.status == "missing" and m.requirement.skill in MAIN_LANGUAGES]
+    if reqs is not None and cv_text and (domains := role_gaps(reqs, cv_text)):
+        return "low", f"Asks for {domains[0]}; the CV shows no work of that kind"
+    blockers = [m.requirement.skill for m in must if m.status == "missing" and m.requirement.skill in MAIN_LANGUAGES]
     if blockers:
         return "low", f"Main language you don't use: {', '.join(blockers)}"
-    years_gaps = [f"{m.requirement.years}+ years of {m.requirement.skill}" for m in must
-                  if m.requirement.years and m.requirement.years >= 2 and (
-                      m.status == "missing" or (m.status == "partial" and m.requirement.skill in SPECIFIC))]
+    years_gaps = [
+        f"{m.requirement.years}+ years of {m.requirement.skill}"
+        for m in must
+        if m.requirement.years
+        and m.requirement.years >= 2
+        and (m.status == "missing" or (m.status == "partial" and m.requirement.skill in SPECIFIC))
+    ]
     if years_gaps:
         return "low", f"Asks for {', '.join(years_gaps)}; the CV shows none"
     # "Deep hands-on Kubernetes" with only Docker in the CV is not a gap to learn on the job.
-    shallow = [m.requirement.skill for m in must if m.requirement.deep and (
-        m.status == "missing" or (m.status == "partial" and not any(
-            m.requirement.skill in find_skills(e.text) for e in m.evidence)))]
+    shallow = [
+        m.requirement.skill
+        for m in must
+        if m.requirement.deep
+        and (
+            m.status == "missing"
+            or (m.status == "partial" and not any(m.requirement.skill in find_skills(e.text) for e in m.evidence))
+        )
+    ]
     if shallow:
         return "low", f"Asks for deep experience in {', '.join(shallow)}; the CV shows none"
     if reqs is not None and reqs.core:
@@ -77,11 +134,15 @@ def verdict(score: float, matches: list[RequirementMatch], coverage: float,
         return "low", "None of the few skills it names has proof in the CV"
     must_gaps = [m for m in must if m.status != "met"]
     if weak_core and len(must_gaps) >= 3:
-        return "low", (f"The core skill ({', '.join(weak_core)}) has no proof from a job, "
-                       f"and {len(must_gaps)} must-haves are open")
+        return "low", (
+            f"The core skill ({', '.join(weak_core)}) has no proof from a job, and {len(must_gaps)} must-haves are open"
+        )
     if len(matches) < 3 or coverage < MIN_COVERAGE:
-        return "unclear", (f"I understood only {round(coverage * 100)}% of the requirement lines"
-                           if coverage < MIN_COVERAGE else "The ad names fewer than 3 skills I know")
+        return "unclear", (
+            f"I understood only {round(coverage * 100)}% of the requirement lines"
+            if coverage < MIN_COVERAGE
+            else "The ad names fewer than 3 skills I know"
+        )
     gaps = [m for m in must if m.status != "met"]
     swaps = [m.requirement.skill for m in gaps if m.status == "partial" and m.requirement.skill in FRAMEWORKS]
     unproven = [m.requirement.skill for m in gaps if m.requirement.production]
@@ -134,16 +195,24 @@ def match_requirements(reqs: JobRequirements, retriever: HybridRetriever, k: int
         evidence = retriever.search(req.skill, k=k)
         literal = [e for e in evidence if req.skill in find_skills(e.text)]
         for parent in IMPLIED_BY.get(req.skill, []):
-            literal += [e for e in retriever.search(parent, k=k)
-                        if parent in find_skills(e.text) and e.chunk_id not in {x.chunk_id for x in literal}]
+            literal += [
+                e
+                for e in retriever.search(parent, k=k)
+                if parent in find_skills(e.text) and e.chunk_id not in {x.chunk_id for x in literal}
+            ]
         # Show the strongest kind of proof first: a work or project line beats the skills list.
         literal.sort(key=lambda e: (section_rank(sections.get(e.chunk_id, "")), -e.score))
         at_work = [e for e in literal if sections.get(e.chunk_id, "").lower().startswith("experience")]
         if literal and req.production and not at_work:
             # Asked for in production; the CV only shows it in a project or the skills list.
-            matches.append(RequirementMatch(
-                requirement=req, status="partial", evidence=literal,
-                note="Only in a project or skills list, not in a job. The ad asks for production experience."))
+            matches.append(
+                RequirementMatch(
+                    requirement=req,
+                    status="partial",
+                    evidence=literal,
+                    note="Only in a project or skills list, not in a job. The ad asks for production experience.",
+                )
+            )
         elif literal:
             matches.append(RequirementMatch(requirement=req, status="met", evidence=at_work or literal))
         elif related := _related_evidence(req.skill, retriever):
@@ -184,11 +253,20 @@ def build_report(reqs: JobRequirements, retriever: HybridRetriever, cv_years: in
     coverage = round(reqs.lines_read / total_lines, 2) if total_lines else 1.0
     cv_text = " ".join(c.text for c in retriever.chunks).lower()
     cv_languages = {lang for lang in HUMAN_LANGUAGES if re.search(rf"\b{lang}\b", cv_text)}
-    v, why = verdict(score, matches, coverage, years_note, reqs, cv_years, cv_languages)
+    v, why = verdict(score, matches, coverage, years_note, reqs, cv_years, cv_languages, cv_text)
     index = TermIndex(cv_text)
     unknown = [", ".join(line) for line in reqs.tool_lines if all(index.status(t) == "missing" for t in line)]
     # Shown to the person, but it does not change the verdict: on a fresh batch (batch 8) it fixed
     # nothing and broke one ad, so it stays an explanation, not a rule.
-    return FitReport(title=reqs.title, score=score, matches=matches, gaps=gaps, years_note=years_note,
-                     verdict=v, verdict_reason=why, coverage=coverage, unread=reqs.unread[:8],
-                     unknown_tools=unknown[:8])
+    return FitReport(
+        title=reqs.title,
+        score=score,
+        matches=matches,
+        gaps=gaps,
+        years_note=years_note,
+        verdict=v,
+        verdict_reason=why,
+        coverage=coverage,
+        unread=reqs.unread[:8],
+        unknown_tools=unknown[:8],
+    )
