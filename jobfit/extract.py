@@ -33,8 +33,8 @@ GENERAL_YEARS = re.compile(
     r"commercial|relevant|hands-on|technical|development|backend|frontend|production)",
     re.IGNORECASE,
 )
-DEEP = re.compile(r"\b(deep|expert|extensive|in-depth|advanced) (hands-on |knowledge|experience|expertise|understanding)",
-                  re.IGNORECASE)
+DEEP = re.compile(r"\b(deep|expert|extensive|in-depth|advanced) (hands-on |knowledge|experience|expertise|understanding|"
+                  r"proficiency)|\b(proven|strong|deep) expertise in|\bmastery\b", re.IGNORECASE)
 # "3+ years in technical GTM", "3+ years of experience providing developer support": years in a
 # kind of work. Whether the CV shows that kind of work is checked when scoring.
 ROLE_YEARS = re.compile(
@@ -45,7 +45,7 @@ ROLE_YEARS = re.compile(
 )
 # "Experience with a language such as Java or Go": the languages are examples, not demands.
 LANGUAGE_EXAMPLES = re.compile(
-    r"\b(an?|any|one|another|other) ((compiled|typed|strongly typed|backend|modern|general[- ]purpose|"
+    r"\b(an?|any|one|another|other|in) ((compiled|typed|strongly typed|backend|modern|general[- ]purpose|"
     r"programming|object[- ]oriented|similar|lower[- ]level|systems) )*languages?\s*,?\s*\(?(such as|like|e\.?g\.?|for example)",
     re.IGNORECASE,
 )

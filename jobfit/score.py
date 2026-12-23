@@ -113,11 +113,7 @@ def verdict(
     shallow = [
         m.requirement.skill
         for m in must
-        if m.requirement.deep
-        and (
-            m.status == "missing"
-            or (m.status == "partial" and not any(m.requirement.skill in find_skills(e.text) for e in m.evidence))
-        )
+        if m.requirement.deep and m.status != "met"
     ]
     if shallow:
         return "low", f"Asks for deep experience in {', '.join(shallow)}; the CV shows none"

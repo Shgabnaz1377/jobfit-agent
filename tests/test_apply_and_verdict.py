@@ -198,3 +198,14 @@ def test_languages_given_as_examples_do_not_block():
     jf = JobFit(use_llm=False)
     reqs = jf.extractor.extract("SE\nRequirements\n- Experience with a language such as Java or Go\n- Python\n")
     assert all(not q.must_have for q in reqs.requirements if q.skill in ("java", "go"))
+
+
+def test_proven_expertise_asks_and_languages_like_examples():
+    from jobfit.pipeline import JobFit
+
+    jf = JobFit(use_llm=False)
+    reqs = jf.extractor.extract("SE\nRequired:\n- Proven expertise in building observability systems\n"
+                                "- Ability to write code (in programming languages like Go, Java, C/C++ etc.)\n- SQL\n")
+    by = {q.skill: q for q in reqs.requirements}
+    assert by["observability"].deep
+    assert not by["go"].must_have and not by["java"].must_have
