@@ -89,7 +89,10 @@ function renderReal(m) {
   box.append(
     stat(pct('real_exact_agreement'), 'Same verdict as the person (125 real ads)', '', 'warn'),
     stat(pct('real_unclear'), 'Answered “unclear” instead of guessing'),
-    stat(pct('real_off_by_two'), 'Badly wrong (said high, person said low)', '', 'warn'),
+    m.real_high_count !== undefined
+      ? stat(`${m.real_high_but_low} of ${m.real_high_count}`,
+        '“High” calls the person rated low (only “high” is sent without you)', ` · ${pct('real_off_by_two')} badly wrong overall`, 'warn')
+      : stat(pct('real_off_by_two'), 'Badly wrong (said high, person said low)', '', 'warn'),
     stat('0%', 'Protected fields filled by the apply agent', ' · enforced in code'),
   );
 }

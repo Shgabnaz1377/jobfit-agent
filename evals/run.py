@@ -100,8 +100,11 @@ def eval_real(jf: JobFit, ads: list[dict]) -> tuple[dict, list[dict]]:
         elif abs(ORDER[r.verdict] - ORDER[a["human"]]) == 2:
             bad += 1  # said high where a human says low, or the reverse
     n = len(ads)
+    # What an unattended run would send: of the ads called "high", how many the person rated low.
+    highs = [r for r in rows if r["tool"] == "high"]
     return {"real_exact_agreement": round(exact / n, 3), "real_unclear": round(unclear / n, 3),
-            "real_off_by_two": round(bad / n, 3)}, rows
+            "real_off_by_two": round(bad / n, 3), "real_high_count": len(highs),
+            "real_high_but_low": sum(r["human"] == "low" for r in highs)}, rows
 
 
 def main() -> int:
