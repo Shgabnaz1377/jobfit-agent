@@ -28,7 +28,7 @@ class FakeApplier:
     def __exit__(self, *a):
         return False
 
-    def apply(self, url, ad, company="", submit=False):
+    def apply(self, url, ad, company="", submit=False, location=""):
         self.calls.append((url, submit))
         return FakeResult(url, "applied" if submit else "needs_you", company,
                           needs_you=["Salary expectations"] if not submit else [],

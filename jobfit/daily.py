@@ -153,7 +153,7 @@ def run_daily(cfg: dict, base: Path, jf, *, submit: bool = False, limit: int = 1
                 for j in todo:
                     # Only a strong fit is ever sent without you; the rest wait in the report.
                     r = runner.apply(j.url, f"{j.title}\n{j.text}", company=j.company,
-                                     submit=submit and j.verdict == "high")
+                                     submit=submit and j.verdict == "high", location=j.location)
                     history.add(j.company, j.url, r.status)
                     day.results.append(r)
         seen.update({j.url: day.date for j in day.new})

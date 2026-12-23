@@ -132,7 +132,8 @@ def _flow(args) -> int:
             for j in already:
                 print(f"already  {j.company:<14} {j.title[:60]}  (applied or handled before, skipped)")
             todo = [j for j in jobs if j not in already and j.verdict in ok][: args.limit]
-            results = [runner.apply(j.url, f"{j.title}\n{j.text}", company=j.company, submit=args.submit) for j in todo]
+            results = [runner.apply(j.url, f"{j.title}\n{j.text}", company=j.company, submit=args.submit,
+                                    location=j.location) for j in todo]
     for r in results:
         print(f"{r.status:9} {r.company:<14} {r.title[:50]:<50} {r.reason}")
         for n in r.needs_you:

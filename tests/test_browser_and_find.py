@@ -267,3 +267,27 @@ def test_real_form_sentry_race_conditions_and_required_pronouns():
     assert required_protected([{"label": "Nationality", "required": True}]) == ["Nationality"]
     assert not agent.decide(FormField(id="t", label="Experience with tracing infrastructure (OpenTelemetry)"),
                             rep).reason.startswith("Protected")
+
+
+def test_real_form_figma_work_permit_depends_on_the_job_country():
+    """Figma London (Greenhouse): 'authorized to work in the country for which you applied' must
+    not be answered Yes from an Italian permit. Same question for a Milan job is answered."""
+    from jobfit.apply import ApplyAgent, FormField
+
+    agent = ApplyAgent(JF, profile().model_copy(update={"authorized_in": ["Italy"], "city": "Padova, Italy"}))
+    rep = JF.analyze(AD)
+    q = FormField(id="a", label="Are you authorized to work in the country for which you applied?", type="select",
+                  options=["Yes", "No"], required=True)
+    agent.job_location = "London, United Kingdom"
+    assert agent.decide(q, rep).action == "ask"
+    agent.job_location = "Milan, Italy"
+    assert agent.decide(q, rep).value == "Yes"
+    agent.job_location = ""
+    assert agent.decide(q, rep).action == "ask"  # unknown country: never guessed
+    uk = FormField(id="b", label="Do you have the right to work in the UK?", type="select", options=["Yes", "No"])
+    agent.job_location = "Remote"
+    assert agent.decide(uk, rep).action == "ask"
+    fields = json.loads((Path(__file__).parent / "fixtures" / "real_forms" / "figma-ai-product.json").read_text())
+    from jobfit.browser import required_protected
+
+    assert required_protected(fields) == []  # gender / veteran are optional there

@@ -73,6 +73,20 @@ class Profile(BaseModel):
                                     description="Your own answers: regex on the question -> answer, "
                                                 "e.g. {'US person': 'No', 'like to be based': 'Remote from Italy'}.")
     cv_file: str = "CV.pdf"
+    authorized_in: list[str] = Field(
+        default_factory=list,
+        description="Where you may work, e.g. ['Italy']. When set, work-permit and sponsorship questions are "
+                    "only answered for jobs located there; anywhere else they are left for you.")
+
+
+# Places a form or a job location can name, to tell "authorized to work in the UK" from Italy.
+PLACES = re.compile(
+    r"united kingdom|\buk\b|england|london|united states|\bus\b|\busa\b|canada|germany|france|spain|portugal|"
+    r"netherlands|ireland|switzerland|sweden|denmark|norway|finland|poland|austria|belgium|italy|italia|"
+    r"berlin|munich|paris|madrid|barcelona|lisbon|amsterdam|dublin|zurich|stockholm|copenhagen|warsaw|vienna|"
+    r"milan|milano|rome|roma|turin|torino|bologna|padova|singapore|india|australia|brazil|mexico",
+    re.IGNORECASE,
+)
 
 
 class FormField(BaseModel):
@@ -206,6 +220,17 @@ class ApplyAgent:
                         source="draft from CV lines " + ", ".join(e.chunk_id for e in hits),
                         reason="Open question: a draft from your CV is ready. Review it before it is sent.")
 
+    job_location: str = ""  # set by the caller for each job
+
+    def _authorized_here(self, label: str) -> bool | None:
+        """True / False when the place is known, None when neither the question nor the job says."""
+        allowed = [a.lower() for a in self.profile.authorized_in]
+        for text in (label, self.job_location):
+            named = {m.lower() for m in PLACES.findall(text or "")}
+            if named:
+                return any(a in text.lower() for a in allowed)
+        return None
+
     def _profile(self, f: FormField, base: dict) -> Decision | None:
         p = self.profile
         if re.search(r"pronounc|twitter|\bx\.com", f.label, re.IGNORECASE):
@@ -216,6 +241,14 @@ class ApplyAgent:
             if attr == "salary" and re.search(r"in line with|match(es)? your|acceptable|ok with|fine with", f.label,
                                                  re.IGNORECASE):
                 break  # "Is the salary range in line with your expectations?" is a yes/no for you
+            if attr in ("work_authorization", "needs_sponsorship") and p.authorized_in:
+                here = self._authorized_here(f.label)
+                if not here:
+                    where = self.job_location or "this job's country"
+                    return Decision(**base, action="ask", reason=(
+                        f"Your profile covers work in {', '.join(p.authorized_in)}; the job is in {where}. "
+                        "Answer it yourself." if here is False else
+                        "The form does not say which country; answer it yourself."))
             if attr == "first_name":
                 value = p.full_name.split()[0]
             elif attr == "last_name":

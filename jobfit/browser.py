@@ -203,8 +203,9 @@ class BrowserApplier:
             self._pw.stop()
 
     # ---- one job ----
-    def apply(self, url: str, ad: str, company: str = "", submit: bool = False) -> ApplyResult:
+    def apply(self, url: str, ad: str, company: str = "", submit: bool = False, location: str = "") -> ApplyResult:
         report = self.jf.analyze(ad, with_letter=True)
+        self.agent.job_location = location
         result = ApplyResult(url=url, status="failed", company=company, title=report.title,
                              verdict=report.verdict, score=report.score)
         page = self.ctx.new_page()
