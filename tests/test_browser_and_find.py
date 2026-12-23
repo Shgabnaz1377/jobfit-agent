@@ -208,7 +208,9 @@ def test_real_form_temporal_ashby_names_and_company_names_in_labels():
 
     def dec(prefix):
         f = next(v for k, v in by.items() if k.startswith(prefix))
-        return agent.decide(FormField(id=f["id"], label=f["label"], type=f["kind"] if f["kind"] != "combobox" else "select",
+        from jobfit.browser import KIND_TO_TYPE
+
+        return agent.decide(FormField(id=f["id"], label=f["label"], type=KIND_TO_TYPE.get(f["kind"], f["kind"]),
                                       options=f["options"], required=f["required"]), rep)
 
     assert dec("Preferred First").value == "Ada Lovelace"
