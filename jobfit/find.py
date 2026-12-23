@@ -14,6 +14,7 @@ import html
 import json
 import logging
 import re
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
@@ -25,10 +26,68 @@ log = logging.getLogger(__name__)
 Fetch = Callable[[str], object]
 
 
-def _fetch_json(url: str) -> object:
+def _urllib_json(url: str) -> object:
     req = urllib.request.Request(url, headers={"User-Agent": "jobfit-agent (+https://github.com/Shgabnaz1377/jobfit-agent)"})
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode("utf-8"))
+
+
+class BrowserFetch:
+    """Fetch JSON through Chrome. Chrome follows the computer's own proxy / VPN / PAC settings,
+    which Python's urllib does not, so on office or VPN networks this works when urllib cannot
+    even resolve the host name."""
+
+    def __init__(self, executable_path: str | None = None) -> None:
+        self.executable_path, self._pw, self._browser, self._page = executable_path, None, None, None
+
+    def __call__(self, url: str) -> object:
+        if self._page is None:
+            from playwright.sync_api import sync_playwright
+
+            self._pw = sync_playwright().start()
+            kw = {"executable_path": self.executable_path} if self.executable_path else {"channel": "chrome"}
+            self._browser = self._pw.chromium.launch(headless=True, **kw)
+            self._page = self._browser.new_page()
+        resp = self._page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        if resp is None or not resp.ok:
+            raise OSError(f"HTTP {resp.status if resp else '?'} for {url}")
+        return json.loads(resp.text())
+
+    def close(self) -> None:
+        if self._browser:
+            self._browser.close()
+        if self._pw:
+            self._pw.stop()
+        self._pw = self._browser = self._page = None
+
+
+class AutoFetch:
+    """Python first; after the first network-level failure (DNS, refused, proxy) every
+    later request goes through Chrome. An HTTP error such as 404 is a dead board, not
+    a network problem, and does not switch."""
+
+    def __init__(self, executable_path: str | None = None) -> None:
+        self.browser: BrowserFetch | None = None
+        self.executable_path = executable_path
+
+    def __call__(self, url: str) -> object:
+        if self.browser is None:
+            try:
+                return _urllib_json(url)
+            except urllib.error.HTTPError:
+                raise
+            except OSError as e:  # URLError, getaddrinfo, timeouts
+                log.warning("Python could not reach %s (%s); using Chrome for the boards", url, e)
+                self.browser = BrowserFetch(self.executable_path)
+        return self.browser(url)
+
+    def close(self) -> None:
+        if self.browser:
+            self.browser.close()
+
+
+def _fetch_json(url: str) -> object:
+    return _urllib_json(url)
 
 
 def _text(fragment: str) -> str:
@@ -78,10 +137,27 @@ SOURCES = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby}
 
 
 def find(boards: dict[str, list[str]], jf: JobFit, title: str = "", location: str = "",
-         skip: tuple[str, ...] = ("low",), fetch: Fetch = _fetch_json) -> list[Job]:
+         skip: tuple[str, ...] = ("low",), fetch: Fetch | None = None) -> list[Job]:
     """Collect postings from {"greenhouse": [...], "lever": [...], "ashby": [...]}, keep those whose
     title and location match the regexes, score them, drop verdicts in `skip`, best first."""
     t_re, l_re = re.compile(title or ".", re.IGNORECASE), re.compile(location or ".", re.IGNORECASE)
+    jobs: list[Job] = []
+    own = fetch is None
+    fetch = fetch or AutoFetch()
+    try:
+        jobs = _collect(boards, fetch, t_re, l_re)
+    finally:
+        if own:
+            fetch.close()
+    rank = {"high": 0, "medium": 1, "unclear": 2, "low": 3}
+    for j in jobs:
+        r = jf.analyze(f"{j.title}\n{j.text}", with_letter=False)
+        j.verdict, j.score, j.reason, j.gaps = r.verdict, r.score, r.verdict_reason, r.gaps
+    jobs = [j for j in jobs if j.verdict not in skip]
+    return sorted(jobs, key=lambda j: (rank[j.verdict], -j.score))
+
+
+def _collect(boards, fetch, t_re, l_re) -> list[Job]:
     jobs: list[Job] = []
     for kind, names in boards.items():
         for name in names:
@@ -89,12 +165,7 @@ def find(boards: dict[str, list[str]], jf: JobFit, title: str = "", location: st
                 jobs += [j for j in SOURCES[kind](name, fetch) if t_re.search(j.title) and l_re.search(j.location)]
             except Exception as e:  # noqa: BLE001 - one dead board must not stop the search
                 log.warning("board %s/%s failed: %s", kind, name, e)
-    rank = {"high": 0, "medium": 1, "unclear": 2, "low": 3}
-    for j in jobs:
-        r = jf.analyze(f"{j.title}\n{j.text}", with_letter=False)
-        j.verdict, j.score, j.reason, j.gaps = r.verdict, r.score, r.verdict_reason, r.gaps
-    jobs = [j for j in jobs if j.verdict not in skip]
-    return sorted(jobs, key=lambda j: (rank[j.verdict], -j.score))
+    return jobs
 
 
 def to_dicts(jobs: list[Job]) -> list[dict]:

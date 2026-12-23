@@ -145,3 +145,52 @@ def test_searchable_dropdowns_pick_a_real_option_and_extra_consent_stays_off(app
     assert by["I consent to the processing of my demographic data"]["action"] == "refuse"
     assert "Country" not in " ".join(r.needs_you)
     assert len([d for d in r.decisions if d["label"] == "Country"]) == 1  # hidden mirror input ignored
+
+
+def test_board_fetch_falls_back_to_chrome_when_python_cannot_resolve(monkeypatch):
+    import urllib.error
+
+    from jobfit import find as F
+
+    calls = []
+
+    def no_dns(url):
+        calls.append(("python", url))
+        raise urllib.error.URLError(OSError(11001, "getaddrinfo failed"))
+
+    class FakeChrome:
+        def __init__(self, *a):
+            pass
+
+        def __call__(self, url):
+            calls.append(("chrome", url))
+            return {"jobs": []}
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(F, "_urllib_json", no_dns)
+    monkeypatch.setattr(F, "BrowserFetch", FakeChrome)
+    auto = F.AutoFetch()
+    assert auto("https://a/1") == {"jobs": []} and auto("https://a/2") == {"jobs": []}
+    assert calls == [("python", "https://a/1"), ("chrome", "https://a/1"), ("chrome", "https://a/2")]
+
+
+def test_browser_fetch_reads_json_with_real_chrome(tmp_path):
+    import http.server
+    import threading
+
+    from jobfit.find import BrowserFetch
+
+    (tmp_path / "jobs.json").write_text('{"jobs": [{"title": "Engineer"}]}')
+    handler = lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=str(tmp_path), **k)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    if not CHROME:
+        pytest.skip("needs Chrome")
+    bf = BrowserFetch(executable_path=CHROME)
+    try:
+        assert bf(f"http://127.0.0.1:{srv.server_port}/jobs.json") == {"jobs": [{"title": "Engineer"}]}
+    finally:
+        bf.close()
+        srv.shutdown()
