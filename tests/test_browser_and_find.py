@@ -219,3 +219,30 @@ def test_real_form_temporal_ashby_names_and_company_names_in_labels():
     auth = dec("Are you legally")
     assert auth.action == "fill" and auth.value.startswith("Yes, and I will not require")
     assert agent.decide(FormField(id="n", label="Nome e cognome"), rep).value == "Ada Lovelace"
+
+
+def test_real_form_musixmatch_lever_custom_questions():
+    """Musixmatch (Lever): yes/no and preference questions get no CV draft and no salary number."""
+    from jobfit.apply import ApplyAgent, FormField
+    from jobfit.browser import KIND_TO_TYPE
+
+    agent = ApplyAgent(JF, profile().model_copy(update={"salary": "40000"}))
+    rep = JF.analyze(AD)
+    fields = json.loads((Path(__file__).parent / "fixtures" / "real_forms" / "musixmatch-backend.json").read_text())
+    dec = {f["label"]: agent.decide(FormField(id=f["id"], label=f["label"], type=KIND_TO_TYPE.get(f["kind"], f["kind"]),
+                                              options=f["options"], required=f["required"]), rep) for f in fields}
+    salary = dec["Is the salary range in line with your expectations?"]
+    assert salary.action == "ask" and not salary.value
+    assert not dec["What matters most to you in your next role?"].value
+    assert dec["Are you eligible to work in Italy?"].value == "Yes"
+
+
+def test_lever_custom_question_labels_are_read_from_the_card(applier):
+    with applier(profile()) as run:
+        r = run.apply((FORMS / "lever_cards.html").as_uri(), AD)
+    labels = [d["label"] for d in r.decisions]
+    assert "Is the salary range in line with your expectations?" in labels
+    assert "Which working setup do you prefer?" in labels
+    by = {d["label"]: d for d in r.decisions}
+    assert by["Are you eligible to work in Italy?"]["value"] == "Yes"
+    assert by["Is the salary range in line with your expectations?"]["action"] == "ask"

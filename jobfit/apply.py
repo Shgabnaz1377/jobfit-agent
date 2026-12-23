@@ -136,6 +136,12 @@ def _pick(value: str, options: list[str]) -> str | None:
     return None
 
 
+# A CV can seed an answer about work done; it cannot say what someone wants or prefers.
+ABOUT_WORK = re.compile(r"project|experience|built|build|shipped|ship|worked on|tell us about|describe|example|"
+                        r"challeng|achievement|proud|accomplish|feature|decision|problem you", re.IGNORECASE)
+YES_NO = re.compile(r"\s*(is|are|do|does|did|will|would|can|could|have|has|were|was)\b", re.IGNORECASE)
+
+
 class ApplyAgent:
     def __init__(self, jobfit: JobFit, profile: Profile) -> None:
         self.jf = jobfit
@@ -182,7 +188,8 @@ class ApplyAgent:
             return hit
         if YES_NO_Q.search(f.label) and (skills := find_skills(f.label, include_weak=False)):
             return self._has_skill(f, base, next(iter(skills)))
-        if f.type == "textarea" or len(f.label.split()) >= 7:
+        if (f.type == "textarea" or len(f.label.split()) >= 7) and ABOUT_WORK.search(f.label) \
+                and not YES_NO.match(f.label):
             return self._draft(f, base)
         return Decision(**base, action="ask", reason="Question not covered by the profile or the CV.")
 
@@ -206,6 +213,8 @@ class ApplyAgent:
         for pattern, attr in PROFILE_FIELDS:
             if not re.search(pattern, f.label, re.IGNORECASE):
                 continue
+            if attr == "salary" and re.search(r"in line with|match(es)? your|acceptable|ok with|fine with", f.label, re.I):
+                break  # "Is the salary range in line with your expectations?" is a yes/no for you
             if attr == "first_name":
                 value = p.full_name.split()[0]
             elif attr == "last_name":

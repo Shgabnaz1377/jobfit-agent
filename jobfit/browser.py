@@ -68,6 +68,11 @@ COLLECT_JS = r"""
   };
   const clean = t => (t || '').replace(/\s+/g, ' ').replace(/[*✱]/g, '').trim();
   const labelOf = el => {
+    // Lever custom questions: the question sits in .application-label, the input only says
+    // "Type your response" or has a generated name like cards[...][field3].
+    const lq = el.closest('.application-question');
+    const ll = lq && lq.querySelector('.application-label');
+    if (ll && clean(ll.innerText)) return clean(ll.innerText);
     if (el.getAttribute('aria-label')) return clean(el.getAttribute('aria-label'));
     const by = el.getAttribute('aria-labelledby');
     if (by) { const t = by.split(' ').map(id => document.getElementById(id)?.innerText).join(' '); if (clean(t)) return clean(t); }
@@ -91,8 +96,8 @@ COLLECT_JS = r"""
       /\*/.test((el.closest('label, .field, .form-group, fieldset, li') || {}).innerText || '');
     if (type === 'radio') {
       const key = el.name || labelOf(el);
-      const fs = el.closest('fieldset, [role="radiogroup"], .field, .form-group, li');
-      const q = fs ? clean((fs.querySelector('legend, label, .label') || fs).innerText.split('\n')[0]) : key;
+      const fs = el.closest('.application-question') || el.closest('fieldset, [role="radiogroup"], .field, .form-group, li');
+      const q = fs ? clean((fs.querySelector('.application-label, legend, label, .label') || fs).innerText.split('\n')[0]) : key;
       if (!radios[key]) { radios[key] = { id: 'r' + (n++), label: q, kind: 'radio', options: [], required }; out.push(radios[key]); }
       const opt = clean((el.closest('label') || document.querySelector(`label[for="${CSS.escape(el.id || '_')}"]`) || {}).innerText || el.value);
       radios[key].options.push(opt);
