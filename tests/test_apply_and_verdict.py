@@ -153,3 +153,26 @@ def test_open_questions_get_a_cv_draft_never_sent_and_own_answers_are_used():
     assert us.action == "fill" and us.value == "No"
     nat = Profile(full_name="A B", answers={"nationality": "X"})
     assert ApplyAgent(jf, nat).decide(FormField(id="n", label="Nationality"), rep).action == "refuse"
+
+
+def test_general_years_do_not_bind_to_a_skill_and_frameworks_prove_their_language():
+    from jobfit.pipeline import JobFit
+
+    jf = JobFit(use_llm=False)
+    r = jf.extractor.extract("SE\nRequirements:\n- 3+ years of software engineering experience, with TypeScript\n"
+                             "- 2+ years of Node.js\n")
+    years = {q.skill: q.years for q in r.requirements}
+    assert years.get("typescript") is None and years.get("node.js") == 2
+    rep = jf.analyze("SE\nRequirements:\n- JavaScript in production\n- SQL\n- Python\n", with_letter=False)
+    assert {m.requirement.skill: m.status for m in rep.matches}["javascript"] == "met"  # Vue 3 at work
+
+
+def test_deep_ask_with_only_a_related_skill_is_low_and_bracketed_preference_keeps_the_skill():
+    from jobfit.pipeline import JobFit
+
+    jf = JobFit(use_llm=False)
+    ad = ("Site Reliability Engineer\nRequirements\n- Deep hands-on experience with Kubernetes in production (EKS preferred)\n"
+          "- Terraform\n- Linux\n- AWS\n")
+    k8s = next(q for q in jf.extractor.extract(ad).requirements if q.skill == "kubernetes")
+    assert k8s.must_have and k8s.deep
+    assert jf.analyze(ad, with_letter=False).verdict == "low"

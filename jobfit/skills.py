@@ -82,7 +82,7 @@ SKILLS: dict[str, list[str]] = {
                   "salesforce", "campaign ops"],
     "developer relations": ["developer relations", "devrel", "developer advocacy", "developer advocate",
                             "on camera", "speak at a conference", "video content"],
-    "sql": ["sql", "relational database", "relational databases", "rdbms"],
+    "sql": ["sql", "relational database", "relational databases", "rdbms", "database queries", "relational"],
     "backend": ["backend", "back-end", "back end", "server-side"],
     "oop": ["object-oriented", "object oriented", "oop"],
     "kernel": ["kernel", "low level system", "low-level system", "virtualization", "virtualisation", "hypervisor"],

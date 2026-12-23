@@ -19,6 +19,7 @@ class Requirement(BaseModel):
     quote: str = Field(default="", description="The words in the ad this came from.")
     production: bool = Field(default=False,
                              description="The ad asks for it in production / shipped / years, not just familiarity.")
+    deep: bool = Field(default=False, description='Asked for in depth: deep, expert, extensive hands-on.')
     years: int | None = Field(default=None, description="'2+ years with Node.js' -> 2, on that skill only.")
     any_of: int | None = Field(default=None,
                                description="Same number = alternatives from one line ('Java, Python or Go'): one is enough.")

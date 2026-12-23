@@ -58,6 +58,12 @@ def verdict(score: float, matches: list[RequirementMatch], coverage: float,
                       m.status == "missing" or (m.status == "partial" and m.requirement.skill in SPECIFIC))]
     if years_gaps:
         return "low", f"Asks for {', '.join(years_gaps)}; the CV shows none"
+    # "Deep hands-on Kubernetes" with only Docker in the CV is not a gap to learn on the job.
+    shallow = [m.requirement.skill for m in must if m.requirement.deep and (
+        m.status == "missing" or (m.status == "partial" and not any(
+            m.requirement.skill in find_skills(e.text) for e in m.evidence)))]
+    if shallow:
+        return "low", f"Asks for deep experience in {', '.join(shallow)}; the CV shows none"
     if reqs is not None and reqs.core:
         core = [m for m in matches if m.requirement.skill in reqs.core]
         if any(m.status == "missing" for m in core):
@@ -112,13 +118,25 @@ def _resolve_any_of(must: list[RequirementMatch]) -> list[RequirementMatch]:
     return [m for m in must if id(m) not in drop]
 
 
+# Work with a framework is work in its language: Vue at a job is JavaScript at a job,
+# PostgreSQL is SQL. Used only as proof for the language, never the other way round.
+IMPLIED_BY: dict[str, list[str]] = {
+    "javascript": ["vue", "react", "nuxt", "angular", "node.js", "next.js", "svelte"],
+    "python": ["django", "fastapi", "flask", "pytorch", "pandas"],
+    "sql": ["postgresql", "mysql"],
+}
+
+
 def match_requirements(reqs: JobRequirements, retriever: HybridRetriever, k: int = 5) -> list[RequirementMatch]:
     matches = []
+    sections = {c.id: c.section for c in retriever.chunks}
     for req in reqs.requirements:
         evidence = retriever.search(req.skill, k=k)
         literal = [e for e in evidence if req.skill in find_skills(e.text)]
+        for parent in IMPLIED_BY.get(req.skill, []):
+            literal += [e for e in retriever.search(parent, k=k)
+                        if parent in find_skills(e.text) and e.chunk_id not in {x.chunk_id for x in literal}]
         # Show the strongest kind of proof first: a work or project line beats the skills list.
-        sections = {c.id: c.section for c in retriever.chunks}
         literal.sort(key=lambda e: (section_rank(sections.get(e.chunk_id, "")), -e.score))
         at_work = [e for e in literal if sections.get(e.chunk_id, "").lower().startswith("experience")]
         if literal and req.production and not at_work:
