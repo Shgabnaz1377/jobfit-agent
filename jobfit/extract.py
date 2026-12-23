@@ -81,7 +81,8 @@ PRODUCTION = re.compile(
     r"\d+\s*\+?\)?\s*(years|anni)|track record|in produzione",
     re.IGNORECASE,
 )
-SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|principal|head of|expert|director|vp|vice president)\b",
+SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|leader|principal|head of|expert|director|vp|vice president|"
+                    r"(engineering|development|technical) manager|manager,? (of )?engineering)\b",
                     re.IGNORECASE)
 YEARS = re.compile(
     r"\(?(\d{1,2})(?:\s*(?:-|–|to|a)\s*\d{1,2})?\s*\+?\)?\s*(?:years|yrs|anni|ans|jahre)", re.IGNORECASE)

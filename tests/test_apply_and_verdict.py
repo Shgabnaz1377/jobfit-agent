@@ -273,3 +273,13 @@ def test_preview_false_highs_from_the_real_boards():
     reqs = JF.extractor.extract("Engineer\nRequirements:\n- Experience with orchestration tools such as Airflow or dbt\n")
     assert all(r.any_of for r in reqs.requirements)
     assert JF.extractor.extract("Director of Engineering\nRequirements:\n- Python\n").senior
+
+
+def test_manager_recruiter_and_business_developer_titles():
+    """From the dry run of the daily search: 'Engineering Manager', 'Talent Recruiter' and 'Inside
+    Business Developer' passed the 'engineer|developer' title filter and were not called low."""
+    ad = "{t}\nRequirements:\n- 3+ years with Python and Django\n- PostgreSQL, Docker and CI/CD\n"
+    for t in ("Engineering Manager - Infrastructure", "Talent Recruiter, Research & Engineering",
+              "Inside Business Developer B2B - Milano"):
+        assert JF.analyze(ad.format(t=t)).verdict == "low", t
+    assert JF.analyze(ad.format(t="Full Stack Developer")).verdict == "high"

@@ -63,7 +63,8 @@ GENERIC_WORK = {
 OTHER_WORK = [
     ("technical support", re.compile(r"\bsupport\b", re.IGNORECASE),
      re.compile(r"(technical|customer|it|product) support|support engineer|help ?desk", re.IGNORECASE)),
-    ("sales / go-to-market", re.compile(r"\b(sales|gtm|go[- ]to[- ]market|marketing|value engineer|account (executive|manager))\b", re.IGNORECASE),
+    ("sales / go-to-market", re.compile(r"\b(sales|gtm|go[- ]to[- ]market|marketing|value engineer|account (executive|manager)|"
+                r"business develop\w*)\b", re.IGNORECASE),
      re.compile(r"\b(sales|gtm|go[- ]to[- ]market|marketing|account (executive|manager)|pre-?sales)\b", re.IGNORECASE)),
     ("developer relations", re.compile(r"developer relations|devrel|advocate|evangelist", re.IGNORECASE),
      re.compile(r"developer relations|devrel|advocate|evangelist|conference talks?", re.IGNORECASE)),
@@ -71,6 +72,8 @@ OTHER_WORK = [
      re.compile(r"security (engineer|analyst|research)|penetration|pentest|\bsoc\b|appsec", re.IGNORECASE)),
     ("site reliability", re.compile(r"site reliability|\bsre\b|reliability engineer", re.IGNORECASE),
      re.compile(r"site reliability|\bsre\b|on-?call", re.IGNORECASE)),
+    ("recruiting", re.compile(r"recruit|talent (partner|acquisition)", re.IGNORECASE),
+     re.compile(r"recruit|talent acquisition", re.IGNORECASE)),
     ("FinOps / cloud cost", re.compile(r"finops|cloud cost", re.IGNORECASE),
      re.compile(r"finops|cloud cost|cost optimi[sz]ation", re.IGNORECASE)),
     ("legal", re.compile(r"\blegal\b", re.IGNORECASE), re.compile(r"\b(legal|law|lawyer|paralegal)\b", re.IGNORECASE)),
