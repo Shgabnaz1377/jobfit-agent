@@ -81,7 +81,7 @@ class Profile(BaseModel):
 
 # Places a form or a job location can name, to tell "authorized to work in the UK" from Italy.
 PLACES = re.compile(
-    r"united kingdom|\buk\b|england|london|united states|\bus\b|\busa\b|canada|germany|france|spain|portugal|"
+    r"united kingdom|\buk\b|\bu\.k\.|england|london|united states|\bus\b|\busa\b|canada|germany|france|spain|portugal|"
     r"netherlands|ireland|switzerland|sweden|denmark|norway|finland|poland|austria|belgium|italy|italia|"
     r"berlin|munich|paris|madrid|barcelona|lisbon|amsterdam|dublin|zurich|stockholm|copenhagen|warsaw|vienna|"
     r"milan|milano|rome|roma|turin|torino|bologna|padova|singapore|india|australia|brazil|mexico",

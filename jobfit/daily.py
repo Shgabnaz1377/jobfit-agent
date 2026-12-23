@@ -17,6 +17,7 @@ from __future__ import annotations
 import html
 import json
 import os
+import re
 import time
 from collections.abc import Iterable
 from contextlib import contextmanager
@@ -42,6 +43,39 @@ class DailyResult:
     new: list[Job] = field(default_factory=list)
     already: list[Job] = field(default_factory=list)
     results: list[Any] = field(default_factory=list)  # ApplyResult
+    not_eligible: list[tuple[Job, str]] = field(default_factory=list)
+
+
+# "Remote - US", "Remote (United States)": remote, but not from where you can work.
+ELSEWHERE = re.compile(r"\b(us|usa|u\.s\.|united states|canada|latam|latin america|brazil|mexico|india|apac|"
+                       r"australia|americas|north america|singapore|japan|pacific|eastern time)\b",
+                       re.IGNORECASE)
+EUROPE = re.compile(r"europe|emea|\beu\b|\beea\b", re.IGNORECASE)
+# "must be legally eligible to work in France, Belgium, or Spain", "right to work in the U.K."
+ELIGIBLE = re.compile(r"(eligib\w*|authori[sz]ed|right|permitted|allowed|able)\s+to\s+(legally\s+)?work\s+"
+                      r"(in|from)\s+(?P<where>[^;\n]{2,80})", re.IGNORECASE)
+
+
+def permit_gap(job: Job, authorized_in: list[str]) -> str:
+    """Why you could not take this job with the work permits in the profile, or "" when nothing says so.
+    Only explicit statements count; "eligible to work in the EU" is left for you to judge."""
+    if not authorized_in:
+        return ""
+    from .apply import PLACES
+
+    allowed = [a.lower() for a in authorized_in]
+
+    def ok(text: str) -> bool:
+        return any(a in text.lower() for a in allowed)
+
+    if ELSEWHERE.search(job.location) and not (ok(job.location) or EUROPE.search(job.location)):
+        return f"located in {job.location}"
+    for m in ELIGIBLE.finditer(job.text):
+        where = re.split(r"\.\s+(?=[A-Z])|\.$", m.group("where"))[0]  # this sentence only; keeps "U.K."
+        named = PLACES.findall(where)
+        if named and not ok(where):
+            return f"asks for the right to work in {', '.join(dict.fromkeys(n for n in named))}"
+    return ""
 
 
 @contextmanager
@@ -82,6 +116,10 @@ def report_markdown(day: DailyResult) -> str:
     if not day.found:
         out += [("**No ads came back.** Either nothing new matches, or the job boards could not be reached "
                  "from this machine (the run output names each board that failed)."), ""]
+    if day.not_eligible:
+        out += ["## Not applied: outside where you can work", ""]
+        out += [f"- **{j.company}**: [{j.title}]({j.url}) · {why}" for j, why in day.not_eligible[:15]]
+        out.append("")
     for status, heading in SECTIONS:
         rows = [r for r in day.results if r.status == status]
         if not rows:
@@ -146,7 +184,11 @@ def run_daily(cfg: dict, base: Path, jf, *, submit: bool = False, limit: int = 1
             history.add(name)
         seen = load_seen(seen_path)
         verdicts = ("high", "medium", "unclear") if include_unclear else ("high", "medium")
-        day.new, day.already, todo = pick(jobs, seen, history.done, verdicts, limit)
+        authorized = (cfg.get("profile") or {}).get("authorized_in", [])
+        day.not_eligible = [(j, why) for j in jobs if (why := permit_gap(j, authorized))]
+        blocked = {j.url for j, _ in day.not_eligible}
+        day.new, day.already, todo = pick([j for j in jobs if j.url not in blocked], seen, history.done,
+                                          verdicts, limit)
         if todo:
             runner = applier or _browser(cfg, base, jf, log, show)
             with runner:

@@ -59,3 +59,27 @@ def test_daily_applies_once_per_company_skips_history_and_seen(tmp_path):
     day2 = run_daily(cfg, tmp_path, jf, submit=True, finder=lambda *a: jobs, applier=fake2)
     assert fake2.calls == [] and day2.new == []
     assert not (tmp_path / "jobfit.lock").exists()
+
+
+
+def test_daily_leaves_jobs_outside_your_work_permit(tmp_path):
+    """'Remote - US' passes a 'remote' location filter, and 'must be legally eligible to work in France,
+    Belgium, or Spain' rules the job out for a permit in Italy: neither is applied to; both are reported."""
+    from jobfit.daily import permit_gap
+
+    us = Job("ashby", "A", "Engineer", "Remote - United States", "u1", "Python", "high", 90, "r")
+    fr = Job("ashby", "B", "Engineer", "Anywhere in France", "u2",
+             "Location: You must be legally eligible to work in France, Belgium, or Spain.", "high", 90, "r")
+    eu = Job("ashby", "C", "Engineer", "Remote - Europe or US", "u3", "Eligible to work in the EU.", "high", 90, "r")
+    it = Job("ashby", "D", "Engineer", "Milan, Italy", "u4", "Right to work in Italy. We have an office in London.",
+             "high", 90, "r")
+    uk = Job("ashby", "E", "Engineer", "London", "u5", "Applicants must be authorised to work in the U.K. to apply.")
+    assert "U.K." in permit_gap(uk, ["Italy"])
+    assert permit_gap(us, ["Italy"]) and permit_gap(fr, ["Italy"])
+    assert not permit_gap(eu, ["Italy"]) and not permit_gap(it, ["Italy"]) and not permit_gap(us, [])
+    applier = FakeApplier()
+    cfg = {"boards": {}, "profile": {"authorized_in": ["Italy"]}}
+    day = run_daily(cfg, tmp_path, JobFit(use_llm=False), submit=True, finder=lambda *a: [us, fr, eu, it], applier=applier)
+    assert [u for u, _ in applier.calls] == ["u3", "u4"]
+    md = (tmp_path / "reports" / f"{day.date}.md").read_text()
+    assert "outside where you can work" in md and "France" in md

@@ -113,6 +113,10 @@ jobfit daily --submit --limit 10     # new ads only -> apply -> reports/2026-12-
 # cron, every morning at 9:00:  0 9 * * *  cd ~/jobs && jobfit daily --submit >> daily.log 2>&1
 ```
 
+With `"authorized_in": ["Italy"]` in the profile, the daily run does not apply to jobs
+located elsewhere ("Remote - US") or whose ad says "must be eligible to work in France" or "the
+U.K."; they are listed in the report instead. "Eligible to work in the EU" is left for you to judge.
+
 - Only ads not seen on an earlier day (`seen.json`), one application per company, best fit first.
 - Only a **high** fit is ever sent without you, and only when every required field has a
   sourced answer. Medium fits are filled and listed under "Waiting for you".
