@@ -57,6 +57,32 @@ GENERIC_WORK = {
 }
 
 
+# Job titles that name a different kind of work from building software, with what in a CV would show
+# that work. "Technical Support Engineer" or "Site Reliability Engineer" asks for that job, whatever
+# the skill list says.
+OTHER_WORK = [
+    ("technical support", re.compile(r"\bsupport\b", re.IGNORECASE),
+     re.compile(r"(technical|customer|it|product) support|support engineer|help ?desk", re.IGNORECASE)),
+    ("sales / go-to-market", re.compile(r"\b(sales|gtm|go[- ]to[- ]market|marketing|value engineer|account (executive|manager))\b", re.IGNORECASE),
+     re.compile(r"\b(sales|gtm|go[- ]to[- ]market|marketing|account (executive|manager)|pre-?sales)\b", re.IGNORECASE)),
+    ("developer relations", re.compile(r"developer relations|devrel|advocate|evangelist", re.IGNORECASE),
+     re.compile(r"developer relations|devrel|advocate|evangelist|conference talks?", re.IGNORECASE)),
+    ("security", re.compile(r"security (engineer|analyst|researcher)|offensive|\bgrc\b|appsec|application security", re.IGNORECASE),
+     re.compile(r"security (engineer|analyst|research)|penetration|pentest|\bsoc\b|appsec", re.IGNORECASE)),
+    ("site reliability", re.compile(r"site reliability|\bsre\b|reliability engineer", re.IGNORECASE),
+     re.compile(r"site reliability|\bsre\b|on-?call", re.IGNORECASE)),
+    ("legal", re.compile(r"\blegal\b", re.IGNORECASE), re.compile(r"\b(legal|law|lawyer|paralegal)\b", re.IGNORECASE)),
+]
+
+
+def other_work(reqs: JobRequirements, cv_text: str) -> str | None:
+    """The kind of work the job title names, when the CV shows none of it."""
+    for name, title_re, cv_re in OTHER_WORK:
+        if title_re.search(reqs.title or "") and not cv_re.search(cv_text):
+            return name
+    return None
+
+
 def role_gaps(reqs: JobRequirements, cv_text: str) -> list[str]:
     """'3+ years in technical GTM' when the CV never mentions GTM -> a gap no skill list shows."""
     cv = cv_text.lower().replace("-", "")
@@ -97,6 +123,8 @@ def verdict(
             return "low", f"Asks for {reqs.min_years}+ years; the CV shows {cv_years}"
     if reqs is not None and cv_text and (domains := role_gaps(reqs, cv_text)):
         return "low", f"Asks for {domains[0]}; the CV shows no work of that kind"
+    if reqs is not None and cv_text and (kind := other_work(reqs, cv_text)):
+        return "low", f"A {kind} role; the CV shows no work of that kind"
     blockers = [m.requirement.skill for m in must if m.status == "missing" and m.requirement.skill in MAIN_LANGUAGES]
     if blockers:
         return "low", f"Main language you don't use: {', '.join(blockers)}"

@@ -165,7 +165,7 @@ seen**, once. Each row below is that first, untuned run.
 | Fresh batch 12 (non-senior, Ashby: AI start-ups, many sales / support / platform roles), after the batch 11 fixes | 15 | 7 (47%) | 3 | 0 |
 
 All 154 with today's code (it has seen all of them, so this is optimistic):
-73% same verdict, 12% unclear, 0% badly wrong.
+76% same verdict, 11% unclear, 0% badly wrong.
 
 **What matters for sending on its own:** across all 154 ads, it called 12 "high". The
 person rated 4 of those high, 8 medium and **none low**. So an unattended "high" has so far
@@ -174,7 +174,11 @@ Of the person's low ratings, none was called high.
 
 Fixes from batch 12: "Linux and Kubernetes to debug production systems. A GPU cluster is a plus."
 made Kubernetes optional as well; a "plus" / "ideally" now only covers its own sentence or the
-", ideally ..." tail. No other verdict among the 139 older ads changed. Batch 12 also shows the
+", ideally ..." tail. No other verdict among the 139 older ads changed. A job title that names
+another kind of work (technical support, sales / GTM, developer relations, security, site
+reliability, legal) now gives "low" when the CV shows none of that work, even if the skills
+overlap: 5 verdicts moved to the person's "low", none moved away from it (this was found on ads
+it had seen, so the next batch will tell if it holds). Batch 12 also shows the
 limit of rules: sales (GTM), solutions and platform roles written as prose stay "unclear" or
 "medium" where a person says low; that needs reading the meaning, not more keywords.
 

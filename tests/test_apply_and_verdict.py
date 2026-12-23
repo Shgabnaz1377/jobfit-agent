@@ -48,7 +48,7 @@ def test_verdicts():
     assert java.verdict == "low" and "java" in java.verdict_reason.lower()
     py = JF.analyze(AD)
     assert py.verdict == "high"
-    vague = JF.analyze("Sales Associate\nRequirements:\n- Great at closing deals\n- Strong negotiation track record\n"
+    vague = JF.analyze("Associate\nRequirements:\n- Great at closing deals\n- Strong negotiation track record\n"
                        "- Experience managing quotas\n- Python\n")
     assert vague.verdict == "unclear" and vague.unread
 
@@ -224,3 +224,13 @@ def test_proven_expertise_asks_and_languages_like_examples():
     by = {q.skill: q for q in reqs.requirements}
     assert by["observability"].deep
     assert not by["go"].must_have and not by["java"].must_have
+
+
+def test_title_naming_other_work_is_low_without_that_work_in_the_cv():
+    """Percona 'PostgreSQL Support Engineer', Offchain 'Site Reliability Engineer', Harvey 'Legal ...':
+    the skills overlap, but the job is a different kind of work from the CV's."""
+    ad = ("{title}\nRequirements:\n- 3+ years with Python and PostgreSQL\n- Docker and CI/CD\n"
+          "- Experience with Django\n")
+    for title in ("Technical Support Engineer", "Site Reliability Engineer", "GTM Engineer"):
+        assert JF.analyze(ad.format(title=title)).verdict == "low", title
+    assert JF.analyze(ad.format(title="Backend Engineer")).verdict != "low"
