@@ -143,20 +143,47 @@ def greenhouse(board: str, fetch: Fetch = _fetch_json) -> list[Job]:
                 _text(j.get("content", ""))) for j in data.get("jobs", [])]
 
 
+def _places(*names: object) -> str:
+    """'Remote · Milan, Italy': every place a posting names, once, so a location filter sees a second
+    office or the remote flag and not only the first location."""
+    out: list[str] = []
+    for n in names:
+        if isinstance(n, str) and n.strip() and n.strip().lower() not in (o.lower() for o in out):
+            out.append(n.strip())
+    return " · ".join(out)
+
+
+def _country(address: object) -> str:
+    return ((address or {}).get("postalAddress") or {}).get("addressCountry", "") if isinstance(address, dict) else ""
+
+
 def lever(company: str, fetch: Fetch = _fetch_json) -> list[Job]:
     data = fetch(f"https://api.lever.co/v0/postings/{company}?mode=json")
     out = []
     for j in data:
         lists = "\n".join(f"{x.get('text', '')}\n{_text(x.get('content', ''))}" for x in j.get("lists", []))
-        out.append(Job("lever", company, j["text"], (j.get("categories") or {}).get("location", ""),
+        cats = j.get("categories") or {}
+        where = _places(cats.get("location", ""), *(cats.get("allLocations") or []),
+                        "Remote" if j.get("workplaceType") == "remote" else "")
+        out.append(Job("lever", company, j["text"], where,
                        j["hostedUrl"] + "/apply", f"{j.get('descriptionPlain', '')}\n{lists}"))
     return out
 
 
 def ashby(org: str, fetch: Fetch = _fetch_json) -> list[Job]:
     data = fetch(f"https://api.ashbyhq.com/posting-api/job-board/{org}")
-    return [Job("ashby", org, j["title"], j.get("location", ""), j.get("applyUrl") or j["jobUrl"],
-                j.get("descriptionPlain") or _text(j.get("descriptionHtml", ""))) for j in data.get("jobs", [])]
+    out = []
+    for j in data.get("jobs", []):
+        if j.get("isListed") is False:
+            continue
+        second = j.get("secondaryLocations") or []
+        where = _places(j.get("location", ""), _country(j.get("address")),
+                        *(x.get("location", "") for x in second if isinstance(x, dict)),
+                        *(_country(x.get("address")) for x in second if isinstance(x, dict)),
+                        "Remote" if j.get("isRemote") or j.get("workplaceType") == "Remote" else "")
+        out.append(Job("ashby", org, j["title"], where, j.get("applyUrl") or j["jobUrl"],
+                       j.get("descriptionPlain") or _text(j.get("descriptionHtml", ""))))
+    return out
 
 
 SOURCES = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby}

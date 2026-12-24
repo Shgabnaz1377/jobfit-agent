@@ -99,7 +99,8 @@ def load_seen(path: Path) -> dict[str, str]:
 
 def pick(jobs: Iterable[Job], seen: dict[str, str], done, verdicts: tuple[str, ...],
          limit: int) -> tuple[list[Job], list[Job], list[Job]]:
-    """-> (new jobs, already applied/handled, jobs to apply to now)."""
+    """-> (new jobs, already applied/handled, jobs to apply to now).
+    Use `later()` for the fits that did not fit under `limit`."""
     new = [j for j in jobs if j.url not in seen]
     already = [j for j in new if done(j.company, j.url)]
     todo = [j for j in new if j not in already and j.verdict in verdicts]
@@ -112,10 +113,16 @@ def pick(jobs: Iterable[Job], seen: dict[str, str], done, verdicts: tuple[str, .
     return new, already, one_each[:limit]
 
 
+def later(new: list[Job], already: list[Job], todo: list[Job], verdicts: tuple[str, ...]) -> list[Job]:
+    """Good fits not tried today (over the limit): keep them unseen so the next run tries them."""
+    tried = {j.company.lower() for j in todo}
+    return [j for j in new if j not in already and j.verdict in verdicts and j.company.lower() not in tried]
+
+
 def report_markdown(day: DailyResult) -> str:
     out = [f"# JobFit daily, {day.date}", "",
            (f"{day.found} matching ads on your boards, {len(day.new)} new since the last run, "
-            f"{len(day.already)} at companies you already applied to (left alone)."), ""]
+            f"{len(day.already)} at companies you already applied to or handled (left alone)."), ""]
     if not day.found:
         out += [("**No ads came back.** Either nothing new matches, or the job boards could not be reached "
                  "from this machine (the run output names each board that failed)."), ""]
@@ -201,7 +208,11 @@ def run_daily(cfg: dict, base: Path, jf, *, submit: bool = False, limit: int = 1
                                      submit=submit and j.verdict == "high", location=j.location)
                     history.add(j.company, j.url, r.status)
                     day.results.append(r)
-        seen.update({j.url: day.date for j in day.new})
+        # A job is "seen" once it was judged or tried. Fits over the limit and pages that failed to
+        # open stay unseen, so tomorrow's run tries them again instead of dropping them for good.
+        retry = {j.url for j in later(day.new, day.already, todo, verdicts)}
+        retry |= {r.url for r in day.results if r.status == "failed"}
+        seen.update({j.url: day.date for j in day.new if j.url not in retry})
         seen_path.write_text(json.dumps(seen, indent=0), encoding="utf-8")
         reports = base / cfg.get("reports", "reports")
         reports.mkdir(exist_ok=True)

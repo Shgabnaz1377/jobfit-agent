@@ -34,6 +34,7 @@ from .pipeline import JobFit
 log = logging.getLogger(__name__)
 
 Status = Literal["applied", "filled", "needs_you", "skipped", "failed"]
+SUBMITTING = "submit pressed"
 
 CAPTCHA_FRAME = re.compile(r"recaptcha|hcaptcha|turnstile|challenges\.cloudflare|arkoselabs|funcaptcha", re.IGNORECASE)
 CAPTCHA_TEXT = re.compile(r"verify (that )?you are (a )?human|are you a robot|i'?m not a robot|checking your browser", re.IGNORECASE)
@@ -212,7 +213,12 @@ class BrowserApplier:
         try:
             self._run(page, url, ad, report, result, submit)
         except Exception as e:  # noqa: BLE001 - one broken site must not stop a batch
-            result.status, result.reason = "failed", f"{e.__class__.__name__}: {str(e)[:200]}"
+            if result.reason == SUBMITTING:
+                # The application may have gone out: never "failed" (failed jobs are retried), a person checks.
+                result.status, result.reason = "needs_you", f"error after pressing submit: {str(e)[:150]}"
+                result.needs_you.append(f"Check whether it was sent: {url}")
+            else:
+                result.status, result.reason = "failed", f"{e.__class__.__name__}: {str(e)[:200]}"
         finally:
             page.close()
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -375,6 +381,7 @@ class BrowserApplier:
         if btn is None:
             result.status, result.reason = "needs_you", "no submit button found"
             return
+        result.reason = SUBMITTING
         btn.click(timeout=8000)
         try:
             page.wait_for_load_state("networkidle", timeout=15000)

@@ -97,3 +97,21 @@ def test_history_lines_naming_several_companies(tmp_path):
     for company in ("Globex", "Initech", "Hooli", "Stark Industries", "Acme", "Vandelay"):
         assert h.done(company), company
     assert not h.done("Wonka")
+
+
+def test_daily_keeps_fits_over_the_limit_and_failed_pages_for_the_next_run(tmp_path):
+    class Failing(FakeApplier):
+        def apply(self, url, ad, company="", submit=False, location=""):
+            self.calls.append((url, submit))
+            return FakeResult(url, "failed" if company == "A" else "needs_you", company)
+
+    jobs = [job("A", "https://x/a", "high", 90), job("B", "https://x/b", "medium", 80),
+            job("C", "https://x/c", "medium", 70), job("D", "https://x/d", "low")]
+    jf = JobFit(use_llm=False)
+    first = Failing()
+    run_daily({}, tmp_path, jf, limit=2, finder=lambda *a: jobs, applier=first)
+    assert [u for u, _ in first.calls] == ["https://x/a", "https://x/b"]
+    second = Failing()
+    run_daily({}, tmp_path, jf, limit=2, finder=lambda *a: jobs, applier=second)
+    # A failed to open and C did not fit under the limit: both are tried again; B and the low D are not
+    assert [u for u, _ in second.calls] == ["https://x/a", "https://x/c"]

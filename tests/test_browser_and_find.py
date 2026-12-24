@@ -357,3 +357,37 @@ def test_real_form_deliveroo_programming_languages_and_uk_sponsorship():
     assert by_label["Do you require visa "].action == "ask"
     spoken = agent.decide(FormField(id="x", label="Which languages do you speak?"), rep)
     assert spoken.action == "fill" and "Italian" in spoken.value
+
+
+def test_boards_read_second_offices_remote_flag_and_hidden_postings():
+    """A job in 'New York' with a second office in Milan, or flagged remote, must reach the location
+    filter with those places; an unlisted Ashby posting is not offered."""
+    from jobfit.find import ashby, lever
+
+    milan = {"postalAddress": {"addressCountry": "Italy"}}
+    data = {"jobs": [
+        {"title": "AI Engineer", "location": "New York", "jobUrl": "u1", "descriptionPlain": "x",
+         "secondaryLocations": [{"location": "Milan", "address": milan}]},
+        {"title": "Data Engineer", "location": "Berlin", "isRemote": True, "jobUrl": "u2", "descriptionPlain": "x"},
+        {"title": "Hidden", "location": "Remote", "isListed": False, "jobUrl": "u3", "descriptionPlain": "x"}]}
+    jobs = ashby("acme", lambda url: data)
+    assert [j.location for j in jobs] == ["New York · Milan · Italy", "Berlin · Remote"]
+    lev = [{"text": "ML Engineer", "hostedUrl": "h", "workplaceType": "remote",
+            "categories": {"location": "London", "allLocations": ["London", "Rome"]}}]
+    assert lever("acme", lambda url: lev)[0].location == "London · Rome · Remote"
+
+
+def test_an_error_after_pressing_submit_is_never_failed(applier, monkeypatch):
+    """Failed jobs are tried again the next day, so an error once submit was pressed must go to a
+    person to check, or the same application could be sent twice."""
+    import jobfit.browser as b
+
+    class Boom:
+        def search(self, text):
+            raise RuntimeError("page went away")
+
+    monkeypatch.setattr(b, "SUCCESS_TEXT", Boom())
+    with applier(profile(kubernetes=3)) as run:
+        r = run.apply((FORMS / "form.html").as_uri(), AD, submit=True)
+    assert r.status == "needs_you" and "after pressing submit" in r.reason
+    assert any("Check whether it was sent" in n for n in r.needs_you)

@@ -39,6 +39,7 @@ if results.exists():
     shutil.copy(results, OUT / "evals.json")
 # Cache-busting: GitHub Pages caches for 10 minutes, so stamp assets with a content hash.
 import hashlib
+
 stamp = hashlib.sha1(b"".join(p.read_bytes() for p in sorted(OUT.rglob("*")) if p.is_file())).hexdigest()[:10]
 index = OUT / "index.html"
 index.write_text(index.read_text().replace('src="app.js"', f'src="app.js?v={stamp}"').replace('href="style.css"', f'href="style.css?v={stamp}"'))
