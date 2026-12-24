@@ -176,6 +176,50 @@ def test_board_fetch_falls_back_to_chrome_when_python_cannot_resolve(monkeypatch
     assert calls == [("python", "https://a/1"), ("chrome", "https://a/1"), ("chrome", "https://a/2")]
 
 
+def test_board_fetch_uses_chrome_after_403_and_waits_for_dns(monkeypatch):
+    """24 Dec on the PC: Ashby (behind Cloudflare) answered 403 to Python, and at 09:00, right after
+    the computer woke, nothing resolved for a while."""
+    import socket
+    import urllib.error
+
+    from jobfit import find as F
+
+    def forbidden(url):
+        raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+    class FakeChrome:
+        def __init__(self, *a):
+            pass
+
+        def __call__(self, url):
+            return {"jobs": []}
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(F, "_urllib_json", forbidden)
+    monkeypatch.setattr(F, "BrowserFetch", FakeChrome)
+    assert F.AutoFetch()("https://a/1") == {"jobs": []}
+
+    def dead(url):
+        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+
+    monkeypatch.setattr(F, "_urllib_json", dead)
+    with pytest.raises(urllib.error.HTTPError):
+        F.AutoFetch()("https://a/2")  # a dead board stays an error
+
+    tries = []
+
+    def flaky(host, port):
+        tries.append(host)
+        if len(tries) < 3:
+            raise socket.gaierror(11001, "getaddrinfo failed")
+        return []
+
+    monkeypatch.setattr(socket, "getaddrinfo", flaky)
+    assert F.wait_for_network(tries=5, delay=0) and len(tries) == 3
+
+
 def test_browser_fetch_reads_json_with_real_chrome(tmp_path):
     import http.server
     import threading

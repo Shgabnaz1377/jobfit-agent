@@ -14,6 +14,7 @@ import html
 import json
 import logging
 import re
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -26,8 +27,29 @@ log = logging.getLogger(__name__)
 Fetch = Callable[[str], object]
 
 
+# Cloudflare in front of some boards (Ashby) answers 403 to Python's own User-Agent.
+BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+              "Chrome/131.0 Safari/537.36")
+
+
+def wait_for_network(host: str = "api.ashbyhq.com", tries: int = 20, delay: float = 30) -> bool:
+    """A scheduled run right after the computer wakes can start before Wi-Fi or DNS is back.
+    Wait (up to tries x delay seconds) until the host resolves, instead of failing every board."""
+    import socket
+
+    for i in range(tries):
+        try:
+            socket.getaddrinfo(host, 443)
+            return True
+        except OSError:
+            if i < tries - 1:
+                log.warning("no network yet (%s does not resolve); retrying in %.0fs", host, delay)
+                time.sleep(delay)
+    return False
+
+
 def _urllib_json(url: str) -> object:
-    req = urllib.request.Request(url, headers={"User-Agent": "jobfit-agent (+https://github.com/Shgabnaz1377/jobfit-agent)"})
+    req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA, "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -74,8 +96,11 @@ class AutoFetch:
         if self.browser is None:
             try:
                 return _urllib_json(url)
-            except urllib.error.HTTPError:
-                raise
+            except urllib.error.HTTPError as e:
+                if e.code not in (401, 403, 429):
+                    raise  # 404: a dead board, not a blocked client
+                log.warning("%s refused Python (HTTP %s); using Chrome for the boards", url, e.code)
+                self.browser = BrowserFetch(self.executable_path)
             except OSError as e:  # URLError, getaddrinfo, timeouts
                 log.warning("Python could not reach %s (%s); using Chrome for the boards", url, e)
                 self.browser = BrowserFetch(self.executable_path)
@@ -144,6 +169,8 @@ def find(boards: dict[str, list[str]], jf: JobFit, title: str = "", location: st
     t_re, l_re = re.compile(title or ".", re.IGNORECASE), re.compile(location or ".", re.IGNORECASE)
     jobs: list[Job] = []
     own = fetch is None
+    if own:
+        wait_for_network()
     fetch = fetch or AutoFetch()
     try:
         jobs = _collect(boards, fetch, t_re, l_re)
