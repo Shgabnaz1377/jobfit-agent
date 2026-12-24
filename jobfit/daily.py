@@ -206,7 +206,7 @@ def run_daily(cfg: dict, base: Path, jf, *, submit: bool = False, limit: int = 1
         reports = base / cfg.get("reports", "reports")
         reports.mkdir(exist_ok=True)
         md = report_markdown(day)
-        (reports / f"{day.date}.md").write_text(md, encoding="utf-8")
+        (reports / f"{day.date}.md").write_text(md, encoding="utf-8-sig")  # BOM: Windows tools read it as UTF-8
         (reports / f"{day.date}.html").write_text(report_html(md), encoding="utf-8")
     return day
 

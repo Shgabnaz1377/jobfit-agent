@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-NOT_DONE = {"closed", "failed", "expired", "error"}
+NOT_DONE = {"closed", "failed", "expired", "error", "info", "note"}  # info / note lines are not applications
 _SUFFIX = re.compile(r"\b(s\.?r\.?l|s\.?p\.?a|inc|ltd|llc|gmbh|ag|bv|sas|sa|plc|group|italia|technologies|"
                      r"technology|labs|hq|io|ai)\b\.?", re.IGNORECASE)
 
@@ -34,8 +34,10 @@ class History:
     def add(self, company: str = "", url: str = "", status: str = "applied") -> None:
         if (status or "").strip().lower() in NOT_DONE:
             return
-        if (n := norm(company)) and len(n) >= 3:
-            self.companies.add(n)
+        # "Acme / Globex", "Acme, Globex", "Acme BI Engineer + Globex ...": one line, several companies.
+        for part in re.split(r"\s+/\s+|,\s+|\s+\+\s+", company or ""):
+            if (n := norm(part)) and len(n) >= 3:
+                self.companies.add(n)
         if url:
             self.urls.add(url.split("?")[0].rstrip("/"))
 

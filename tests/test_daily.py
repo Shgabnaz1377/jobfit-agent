@@ -83,3 +83,17 @@ def test_daily_leaves_jobs_outside_your_work_permit(tmp_path):
     assert [u for u, _ in applier.calls] == ["u3", "u4"]
     md = (tmp_path / "reports" / f"{day.date}.md").read_text()
     assert "outside where you can work" in md and "France" in md
+
+
+
+def test_history_lines_naming_several_companies(tmp_path):
+    from jobfit.history import History
+
+    log = tmp_path / "log.txt"
+    log.write_text("2026-01-02|Acme / Globex / Initech|skip|x\n2026-01-02|Umbrella, Hooli|hold|x\n"
+                   "2026-01-03|Vandelay BI Engineer + Stark Industries Data Scientist|hold|x\n"
+                   "2026-01-03|Wonka|info|board checked, nothing applied\n")
+    h = History.load([log])
+    for company in ("Globex", "Initech", "Hooli", "Stark Industries", "Acme", "Vandelay"):
+        assert h.done(company), company
+    assert not h.done("Wonka")
